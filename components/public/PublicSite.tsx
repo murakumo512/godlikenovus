@@ -142,6 +142,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
     "all" | "scrim" | "order"
   >("all");
   const [cekStatusDropdownOpen, setCekStatusDropdownOpen] = useState(false);
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
   const [mobileCekStatusOpen, setMobileCekStatusOpen] = useState(true);
   const [selectedStoreCategory, setSelectedStoreCategory] =
     useState(ALL_CATEGORY_KEY);
@@ -161,6 +162,8 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const storeGroupByCategory = data.branding.storeGroupByCategory !== false;
   const storeSmartHideNonApparel =
     data.branding.storeSmartHideNonApparel !== false;
+  const navbarCompactGrouped = data.branding.navbarCompactGrouped !== false;
+  const hiddenNavSet = new Set<SectionKey>(data.branding.hiddenNavItems || []);
 
   useHistoryBack(mobileMenuOpen, () => setMobileMenuOpen(false), "nav");
   useHistoryBack(Boolean(activeEvent), () => setActiveEvent(null), "gallery");
@@ -361,11 +364,21 @@ function PublicSiteInner({ data }: { data: SiteData }) {
 
   // Navbar items & Right Scroll Rail automatically follow the dynamic sectionOrder!
   const navItems = visibleSections
-    .filter((k) => k !== "hero")
+    .filter((k) => k !== "hero" && !hiddenNavSet.has(k))
     .map((k) => ({
+      key: k,
       label: sectionMetaMap[k].label,
       href: `#${sectionMetaMap[k].anchorId}`,
     }));
+
+  // Compact grouped navbar buckets for clean desktop header
+  const teamGroupKeys: SectionKey[] = ["roster", "ambassadors", "creators", "management"];
+  const infoGroupKeys: SectionKey[] = ["about", "gallery", "scrim", "sponsors"];
+  const teamGroupItems = navItems.filter((i) => teamGroupKeys.includes(i.key));
+  const infoGroupItems = navItems.filter((i) => infoGroupKeys.includes(i.key));
+  const directNavItems = navItems.filter(
+    (i) => !teamGroupKeys.includes(i.key) && !infoGroupKeys.includes(i.key)
+  );
 
   const hudSections = visibleSections.map((k, idx) => ({
     id: sectionMetaMap[k].anchorId,
@@ -1392,8 +1405,8 @@ function PublicSiteInner({ data }: { data: SiteData }) {
 
       {/* CLEAN NATURAL NAVBAR */}
       <header className="fixed top-0 inset-x-0 z-40 border-b border-white/8 bg-[#0a0a0c]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
-          <a href="#top" className="flex items-center gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-3 shrink-0">
             {navbarLogo && (
               <img
                 src={assetUrl(navbarLogo)}
@@ -1401,30 +1414,138 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 className="h-8 sm:h-9 w-auto object-contain shrink-0"
               />
             )}
-            <div className="min-w-0">
-              <span className="font-display text-lg sm:text-xl font-bold uppercase text-white block leading-none truncate">
+            <div className="shrink-0">
+              <span className="font-display text-lg sm:text-xl font-bold uppercase text-white block leading-none whitespace-nowrap">
                 {navbarTitle}
               </span>
-              <span className="text-[10px] font-medium tracking-[0.16em] text-zinc-400 block mt-0.5">
+              <span className="text-[10px] font-medium tracking-[0.16em] text-zinc-400 block mt-0.5 whitespace-nowrap">
                 {navbarSubtitle}
               </span>
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-6">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition"
-              >
-                {item.label}
-              </a>
-            ))}
+          <nav className="hidden md:flex items-center gap-5 lg:gap-6">
+            {navbarCompactGrouped ? (
+              <>
+                {teamGroupItems.length === 1 ? (
+                  <a
+                    href={teamGroupItems[0].href}
+                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                  >
+                    {teamGroupItems[0].label}
+                  </a>
+                ) : teamGroupItems.length > 1 ? (
+                  <div
+                    className="relative"
+                    onMouseLeave={() => setOpenNavGroup(null)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenNavGroup((g) => (g === "teams" ? null : "teams"))
+                      }
+                      onMouseEnter={() => setOpenNavGroup("teams")}
+                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
+                    >
+                      Teams
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                          openNavGroup === "teams" ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {openNavGroup === "teams" && (
+                      <div className="absolute left-0 top-full pt-2 w-48 z-50">
+                        <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                          {teamGroupItems.map((sub) => (
+                            <a
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setOpenNavGroup(null)}
+                              className="px-3 py-2 rounded-lg text-xs font-medium uppercase tracking-wider text-zinc-200 hover:bg-white/[0.08] hover:text-white transition"
+                            >
+                              {sub.label}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                {infoGroupItems.length === 1 ? (
+                  <a
+                    href={infoGroupItems[0].href}
+                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                  >
+                    {infoGroupItems[0].label}
+                  </a>
+                ) : infoGroupItems.length > 1 ? (
+                  <div
+                    className="relative"
+                    onMouseLeave={() => setOpenNavGroup(null)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenNavGroup((g) =>
+                          g === "explore" ? null : "explore"
+                        )
+                      }
+                      onMouseEnter={() => setOpenNavGroup("explore")}
+                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
+                    >
+                      Explore
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                          openNavGroup === "explore" ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {openNavGroup === "explore" && (
+                      <div className="absolute left-0 top-full pt-2 w-48 z-50">
+                        <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                          {infoGroupItems.map((sub) => (
+                            <a
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setOpenNavGroup(null)}
+                              className="px-3 py-2 rounded-lg text-xs font-medium uppercase tracking-wider text-zinc-200 hover:bg-white/[0.08] hover:text-white transition"
+                            >
+                              {sub.label}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                {directNavItems.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </>
+            ) : (
+              navItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                >
+                  {item.label}
+                </a>
+              ))
+            )}
 
             {cekStatusInNavbar && (
               <div
-                className="relative"
+                className="relative shrink-0"
                 onMouseLeave={() => setCekStatusDropdownOpen(false)}
               >
                 <button
@@ -1433,12 +1554,12 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     setCekStatusDropdownOpen((prev) => !prev)
                   }
                   onMouseEnter={() => setCekStatusDropdownOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-100 hover:text-white transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
                 >
-                  <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
+                  <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                   Cek Status
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                    className={`w-3.5 h-3.5 text-zinc-400 transition-transform shrink-0 ${
                       cekStatusDropdownOpen ? "rotate-180" : ""
                     }`}
                   />

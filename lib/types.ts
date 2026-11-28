@@ -368,6 +368,8 @@ export interface BrandingConfig {
   storeColoredBadges?: boolean;
   storeGroupByCategory?: boolean;
   storeSmartHideNonApparel?: boolean;
+  navbarCompactGrouped?: boolean;
+  hiddenNavItems?: SectionKey[];
 }
 
 export interface ContactConfig {

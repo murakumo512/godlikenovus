@@ -24,6 +24,7 @@ import {
   HeroHighlightSlide,
   RosterMember,
   ScrimContact,
+  SectionKey,
   SiteData,
   SocialLink,
 } from "@/lib/types";
@@ -1142,6 +1143,12 @@ export function AdminDashboard({
                         afterDesc: "After: Sembunyikan Ukuran Baju & Catatan untuk merch selain baju (Lanyard, Topi, Gelang).",
                         beforeDesc: "Before: Selalu tampilkan Ukuran Baju & Catatan.",
                       },
+                      {
+                        key: "navbarCompactGrouped" as const,
+                        title: "5. Gaya Navbar Simple (Grup Dropdown)",
+                        afterDesc: "After: Menu digabung rapi jadi 4-5 menu utama (Teams, Explore, Store, Contact, Cek Status).",
+                        beforeDesc: "Before: Semua link menu tampil sejajar di navbar.",
+                      },
                     ] as const
                   ).map((item) => {
                     const isAfter = data.branding[item.key] !== false;
@@ -1206,6 +1213,70 @@ export function AdminDashboard({
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Per-Menu Navbar Enable / Disable (Hide) Toggles */}
+                <div className="rounded-md border border-zinc-200 bg-zinc-50/70 p-3.5 space-y-2.5">
+                  <div>
+                    <div className="text-xs font-semibold text-zinc-900">
+                      Tampilkan / Sembunyikan Item Menu di Navbar (Enable / Hide)
+                    </div>
+                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                      Klik untuk menyembunyikan menu dari Navbar agar header tetap simpel &amp; tidak kepenuhan (seksi di halaman tetap tampil seperti biasa).
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { key: "roster", label: "Roster" },
+                        { key: "about", label: "About" },
+                        { key: "gallery", label: "Gallery" },
+                        { key: "ambassadors", label: "Ambassador" },
+                        { key: "management", label: "Management" },
+                        { key: "creators", label: "Creators" },
+                        { key: "store", label: "Store" },
+                        { key: "scrim", label: "Scrim" },
+                        { key: "sponsors", label: "Sponsors" },
+                        { key: "contact", label: "Contact" },
+                      ] as { key: SectionKey; label: string }[]
+                    ).map((navItem) => {
+                      const hiddenList = data.branding.hiddenNavItems || [];
+                      const isHidden = hiddenList.includes(navItem.key);
+                      return (
+                        <button
+                          key={navItem.key}
+                          type="button"
+                          onClick={() => {
+                            const nextHidden = isHidden
+                              ? hiddenList.filter((k) => k !== navItem.key)
+                              : [...hiddenList, navItem.key];
+                            setData({
+                              ...data,
+                              branding: {
+                                ...data.branding,
+                                hiddenNavItems: nextHidden,
+                              },
+                            });
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                            isHidden
+                              ? "border-zinc-300 bg-white text-zinc-400 line-through hover:border-zinc-400"
+                              : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isHidden ? "bg-zinc-400" : "bg-emerald-500"
+                            }`}
+                          />
+                          {navItem.label}
+                          <span className="text-[10px] opacity-75">
+                            ({isHidden ? "Hidden" : "Show"})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="border-b border-zinc-100 pb-3 pt-2">
