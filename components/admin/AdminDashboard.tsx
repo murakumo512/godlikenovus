@@ -1101,6 +1101,114 @@ export function AdminDashboard({
                 </div>
 
                 <div className="border-b border-zinc-100 pb-3 pt-2">
+                  <h2 className="text-base font-semibold text-zinc-900">
+                    Toggle Before / After (Pengaturan UX Fleksibel)
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Bisa diganti kapan saja antara versi After (baru) dan Before (lama) lalu klik Simpan.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(
+                    [
+                      {
+                        key: "aboutLightboxPerItem" as const,
+                        title: "1. Lightbox Foto About",
+                        afterDesc: "After: Jumlah foto saat diklik sama persis per konten (misal 3 foto = 1/3).",
+                        beforeDesc: "Before: Semua foto About digabung dalam 1 lightbox.",
+                      },
+                      {
+                        key: "cekStatusInNavbar" as const,
+                        title: "2. Menu Cek Status (Scrim & Pre Order)",
+                        afterDesc: "After: Taruh di Navbar & Burger Menu (Cek Status → Scrim Request / Status Pre Order).",
+                        beforeDesc: "Before: Tombol Cek Status Pesanan di seksi Store.",
+                      },
+                      {
+                        key: "storeColoredBadges" as const,
+                        title: "3a. Warna Tag Produk Store",
+                        afterDesc: "After: Tag dibedakan warnanya (Best Seller kuning, Limited merah, Available hijau).",
+                        beforeDesc: "Before: Semua tag warna hitam-putih sama.",
+                      },
+                      {
+                        key: "storeGroupByCategory" as const,
+                        title: "3b. Section Kategori Store",
+                        afterDesc: "After: Produk dipisah per section kategori (Jersey, Lanyard, Topi, Gelang, dll).",
+                        beforeDesc: "Before: Semua produk digabung dalam 1 grid.",
+                      },
+                      {
+                        key: "storeSmartHideNonApparel" as const,
+                        title: "4. Form Order Non-Baju",
+                        afterDesc: "After: Sembunyikan Ukuran Baju & Catatan untuk merch selain baju (Lanyard, Topi, Gelang).",
+                        beforeDesc: "Before: Selalu tampilkan Ukuran Baju & Catatan.",
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const isAfter = data.branding[item.key] !== false;
+                    return (
+                      <div
+                        key={item.key}
+                        className="rounded-md border border-zinc-200 bg-white p-3 flex flex-col justify-between gap-2.5"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-zinc-900">
+                              {item.title}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                isAfter
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-zinc-200 text-zinc-700"
+                              }`}
+                            >
+                              {isAfter ? "After" : "Before"}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
+                            {isAfter ? item.afterDesc : item.beforeDesc}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setData({
+                                ...data,
+                                branding: { ...data.branding, [item.key]: true },
+                              })
+                            }
+                            className={`flex-1 rounded px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                              isAfter
+                                ? "bg-red-600 text-white"
+                                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                            }`}
+                          >
+                            After (Baru)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setData({
+                                ...data,
+                                branding: { ...data.branding, [item.key]: false },
+                              })
+                            }
+                            className={`flex-1 rounded px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                              !isAfter
+                                ? "bg-zinc-900 text-white"
+                                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                            }`}
+                          >
+                            Before (Lama)
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="border-b border-zinc-100 pb-3 pt-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-base font-semibold text-zinc-900">

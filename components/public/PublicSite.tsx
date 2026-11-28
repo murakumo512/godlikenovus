@@ -13,6 +13,7 @@ import {
   Images,
   PackageCheck,
   Swords,
+  ChevronDown,
 } from "lucide-react";
 import {
   GalleryEvent,
@@ -57,6 +58,49 @@ import {
 
 const ALL_CATEGORY_KEY = "__ALL__";
 
+function getStoreBadgeClass(badge: string, colored: boolean): string {
+  if (!colored) {
+    return "bg-black/80 text-white";
+  }
+  const key = badge.trim().toLowerCase();
+  if (/best\s*seller|bestseller|hot|populer|favorit/.test(key)) {
+    return "bg-amber-400 text-zinc-950 border border-amber-300/80 shadow-sm";
+  }
+  if (/limited|exclusive|eksklusif|rare|terbatas/.test(key)) {
+    return "bg-[#E11D2E] text-white border border-rose-400/60 shadow-sm";
+  }
+  if (/available|ready|in\s*stock|tersedia/.test(key)) {
+    return "bg-emerald-600 text-white border border-emerald-400/60 shadow-sm";
+  }
+  if (/pre[\s-]*order|\bpo\b/.test(key)) {
+    return "bg-sky-600 text-white border border-sky-400/60 shadow-sm";
+  }
+  if (/sold\s*out|habis|out\s*of\s*stock/.test(key)) {
+    return "bg-zinc-800/95 text-zinc-400 border border-zinc-600/60";
+  }
+  return "bg-zinc-900/90 text-white border border-white/20";
+}
+
+function resolveStoreCategory(product: StoreProduct): string {
+  const raw = (product.category || "").trim();
+  const isGeneric =
+    !raw ||
+    /^(merchandise|merch|official\s*merch|umum|store|produk|product|lainnya)$/i.test(
+      raw
+    );
+  if (!isGeneric) return raw;
+  const name = product.name || "";
+  if (/jersey/i.test(name)) return "Jersey";
+  if (/kaos|t-shirt|tshirt|baju|hoodie|jaket|jacket|polo/i.test(name))
+    return "Apparel";
+  if (/lanyard/i.test(name)) return "Lanyard";
+  if (/topi|cap|hat|beanie/i.test(name)) return "Topi";
+  if (/gelang|wristband|bracelet/i.test(name)) return "Gelang";
+  if (/stiker|sticker|keychain|gantungan|pin|patch|mug|tumbler|mousepad/i.test(name))
+    return "Aksesoris";
+  return raw || "Merchandise";
+}
+
 export function PublicSite({ data }: { data: SiteData }) {
   return (
     <SmoothScrollProvider>
@@ -94,7 +138,29 @@ function PublicSiteInner({ data }: { data: SiteData }) {
 
   const [orderProduct, setOrderProduct] = useState<StoreProduct | null>(null);
   const [orderStatusOpen, setOrderStatusOpen] = useState(false);
+  const [orderStatusMode, setOrderStatusMode] = useState<
+    "all" | "scrim" | "order"
+  >("all");
+  const [cekStatusDropdownOpen, setCekStatusDropdownOpen] = useState(false);
+  const [mobileCekStatusOpen, setMobileCekStatusOpen] = useState(true);
+  const [selectedStoreCategory, setSelectedStoreCategory] =
+    useState(ALL_CATEGORY_KEY);
   const [scrimModalOpen, setScrimModalOpen] = useState(false);
+
+  const openStatusTracker = (mode: "all" | "scrim" | "order") => {
+    setOrderStatusMode(mode);
+    setOrderStatusOpen(true);
+    setCekStatusDropdownOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  // Flexible Before / After UX Toggles (default true = After)
+  const aboutLightboxPerItem = data.branding.aboutLightboxPerItem !== false;
+  const cekStatusInNavbar = data.branding.cekStatusInNavbar !== false;
+  const storeColoredBadges = data.branding.storeColoredBadges !== false;
+  const storeGroupByCategory = data.branding.storeGroupByCategory !== false;
+  const storeSmartHideNonApparel =
+    data.branding.storeSmartHideNonApparel !== false;
 
   useHistoryBack(mobileMenuOpen, () => setMobileMenuOpen(false), "nav");
   useHistoryBack(Boolean(activeEvent), () => setActiveEvent(null), "gallery");
@@ -673,8 +739,10 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                           });
                           setLightboxItem({
                             url: photo.url,
-                            items: allAboutMedia,
-                            initialIndex: startIdx,
+                            items: aboutLightboxPerItem
+                              ? photoMedia
+                              : allAboutMedia,
+                            initialIndex: aboutLightboxPerItem ? 0 : startIdx,
                             title: data.about.title,
                             caption: photo.caption,
                           });
@@ -907,51 +975,31 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         {hs.storeSubtitle}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setOrderStatusOpen(true)}
-                      className="inline-flex items-center gap-1.5 self-start sm:self-end rounded border border-white/20 hover:border-[#E11D2E] bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition cursor-pointer"
-                    >
-                      <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
-                      Cek Status Pesanan
-                    </button>
+                    {!cekStatusInNavbar && (
+                      <button
+                        type="button"
+                        onClick={() => openStatusTracker("all")}
+                        className="inline-flex items-center gap-1.5 self-start sm:self-end rounded border border-white/20 hover:border-[#E11D2E] bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition cursor-pointer"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
+                        Cek Status Pesanan
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-2.5 sm:gap-6">
-                  {visibleStore.map((product) => {
+                {(() => {
+                  const renderProductCard = (product: StoreProduct) => {
                     const productMedia = collectVisibleMediaList(
                       product.hiddenImages,
                       product.image,
                       product.images
                     );
                     return (
-                    <div
-                      key={product.id}
-                      onClick={() => {
-                        setOrderProduct(product);
-                        trackAnalytics({
-                          type: "media",
-                          mediaKey: `store:${product.id}`,
-                          mediaLabel: product.name,
-                          mediaCategory: "Store",
-                          mediaUrl: product.image,
-                        });
-                      }}
-                      className="godlike-card group w-[calc(50%-0.3125rem)] md:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)] cursor-pointer overflow-hidden rounded-md flex flex-col"
-                    >
                       <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setLightboxItem({
-                            url: product.image,
-                            items: productMedia,
-                            initialIndex: 0,
-                            title: product.name,
-                            caption: `${formatRupiah(product.price)}${
-                              product.description ? ` — ${product.description}` : ""
-                            }`,
-                          });
+                        key={product.id}
+                        onClick={() => {
+                          setOrderProduct(product);
                           trackAnalytics({
                             type: "media",
                             mediaKey: `store:${product.id}`,
@@ -960,68 +1008,175 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                             mediaUrl: product.image,
                           });
                         }}
-                        title="Klik untuk lihat foto penuh"
-                        className="relative aspect-square sm:aspect-[4/4.2] bg-zinc-900 overflow-hidden cursor-zoom-in"
+                        className="godlike-card group w-[calc(50%-0.3125rem)] md:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)] cursor-pointer overflow-hidden rounded-md flex flex-col"
                       >
-                        <SmartMedia
-                          src={product.image}
-                          alt={product.name}
-                          fit="contain-ambient"
-                          className="w-full h-full"
-                          imgClassName="group-hover:scale-105 transition duration-500"
-                          showVideoBadge
-                        />
-                        {product.badge && (
-                          <span className="absolute top-2 left-2 z-10 bg-black/80 px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-white">
-                            {product.badge}
-                          </span>
-                        )}
-                        {productMedia.length > 1 && (
-                          <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
-                            <Images className="w-3 h-3" />
-                            {productMedia.length}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-2.5 sm:p-4 border-t border-white/8 flex-1 flex flex-col justify-between">
-                        <div>
-                          <span className="hidden sm:block text-[11px] text-zinc-500">
-                            {product.category}
-                          </span>
-                          <h3 className="font-display text-sm sm:text-xl font-bold uppercase text-white leading-snug break-words">
-                            {product.name}
-                          </h3>
-                          <p className="hidden sm:line-clamp-2 text-xs text-zinc-400 mt-1 leading-relaxed">
-                            {product.description}
-                          </p>
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLightboxItem({
+                              url: product.image,
+                              items: productMedia,
+                              initialIndex: 0,
+                              title: product.name,
+                              caption: `${formatRupiah(product.price)}${
+                                product.description
+                                  ? ` — ${product.description}`
+                                  : ""
+                              }`,
+                            });
+                            trackAnalytics({
+                              type: "media",
+                              mediaKey: `store:${product.id}`,
+                              mediaLabel: product.name,
+                              mediaCategory: "Store",
+                              mediaUrl: product.image,
+                            });
+                          }}
+                          title="Klik untuk lihat foto penuh"
+                          className="relative aspect-square sm:aspect-[4/4.2] bg-zinc-900 overflow-hidden cursor-zoom-in"
+                        >
+                          <SmartMedia
+                            src={product.image}
+                            alt={product.name}
+                            fit="contain-ambient"
+                            className="w-full h-full"
+                            imgClassName="group-hover:scale-105 transition duration-500"
+                            showVideoBadge
+                          />
+                          {product.badge && (
+                            <span
+                              className={`absolute top-2 left-2 z-10 rounded px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider ${getStoreBadgeClass(
+                                product.badge,
+                                storeColoredBadges
+                              )}`}
+                            >
+                              {product.badge}
+                            </span>
+                          )}
+                          {productMedia.length > 1 && (
+                            <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
+                              <Images className="w-3 h-3" />
+                              {productMedia.length}
+                            </span>
+                          )}
                         </div>
 
-                        <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-3 border-t border-white/8 flex items-center justify-between gap-2">
-                          <span className="font-display text-base sm:text-xl font-bold text-white truncate">
-                            {formatRupiah(product.price)}
-                          </span>
+                        <div className="p-2.5 sm:p-4 border-t border-white/8 flex-1 flex flex-col justify-between">
+                          <div>
+                            <span className="hidden sm:block text-[11px] text-zinc-500">
+                              {resolveStoreCategory(product)}
+                            </span>
+                            <h3 className="font-display text-sm sm:text-xl font-bold uppercase text-white leading-snug break-words">
+                              {product.name}
+                            </h3>
+                            <p className="hidden sm:line-clamp-2 text-xs text-zinc-400 mt-1 leading-relaxed">
+                              {product.description}
+                            </p>
+                          </div>
 
+                          <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-3 border-t border-white/8 flex items-center justify-between gap-2">
+                            <span className="font-display text-base sm:text-xl font-bold text-white truncate">
+                              {formatRupiah(product.price)}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOrderProduct(product);
+                              }}
+                              disabled={!product.inStock}
+                              className="inline-flex items-center gap-1 bg-[#E11D2E] hover:bg-red-600 disabled:bg-zinc-800 disabled:text-zinc-500 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-white transition cursor-pointer shrink-0"
+                            >
+                              <ShoppingBag className="w-3 h-3 hidden sm:inline" />
+                              {product.inStock
+                                ? hs.storeOrderButtonText || "Pesan"
+                                : hs.storeOutOfStockText || "Habis"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  };
+
+                  if (!storeGroupByCategory) {
+                    return (
+                      <div className="flex flex-wrap justify-center gap-2.5 sm:gap-6">
+                        {visibleStore.map(renderProductCard)}
+                      </div>
+                    );
+                  }
+
+                  const categoryMap = new Map<string, StoreProduct[]>();
+                  visibleStore.forEach((p) => {
+                    const cat = resolveStoreCategory(p);
+                    const arr = categoryMap.get(cat) || [];
+                    arr.push(p);
+                    categoryMap.set(cat, arr);
+                  });
+                  const storeCategories = Array.from(categoryMap.keys());
+                  const activeCategories =
+                    selectedStoreCategory === ALL_CATEGORY_KEY ||
+                    !categoryMap.has(selectedStoreCategory)
+                      ? storeCategories
+                      : [selectedStoreCategory];
+
+                  return (
+                    <div className="space-y-8 sm:space-y-10">
+                      {storeCategories.length > 1 && (
+                        <div className="flex items-center gap-5 sm:gap-6 border-b border-white/10 overflow-x-auto no-scrollbar">
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOrderProduct(product);
-                            }}
-                            disabled={!product.inStock}
-                            className="inline-flex items-center gap-1 bg-[#E11D2E] hover:bg-red-600 disabled:bg-zinc-800 disabled:text-zinc-500 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-white transition cursor-pointer shrink-0"
+                            onClick={() =>
+                              setSelectedStoreCategory(ALL_CATEGORY_KEY)
+                            }
+                            className={`pb-3 text-xs sm:text-sm font-semibold uppercase tracking-wider border-b-2 transition whitespace-nowrap cursor-pointer ${
+                              selectedStoreCategory === ALL_CATEGORY_KEY
+                                ? "border-[#E11D2E] text-white"
+                                : "border-transparent text-zinc-400 hover:text-zinc-200"
+                            }`}
                           >
-                            <ShoppingBag className="w-3 h-3 hidden sm:inline" />
-                            {product.inStock
-                              ? hs.storeOrderButtonText || "Pesan"
-                              : hs.storeOutOfStockText || "Habis"}
+                            Semua ({visibleStore.length})
                           </button>
+                          {storeCategories.map((cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setSelectedStoreCategory(cat)}
+                              className={`pb-3 text-xs sm:text-sm font-semibold uppercase tracking-wider border-b-2 transition whitespace-nowrap cursor-pointer ${
+                                selectedStoreCategory === cat
+                                  ? "border-[#E11D2E] text-white"
+                                  : "border-transparent text-zinc-400 hover:text-zinc-200"
+                              }`}
+                            >
+                              {cat} ({categoryMap.get(cat)?.length || 0})
+                            </button>
+                          ))}
                         </div>
-                      </div>
+                      )}
+
+                      {activeCategories.map((cat) => {
+                        const catProducts = categoryMap.get(cat) || [];
+                        return (
+                          <div key={cat} className="space-y-4">
+                            <div className="flex items-center justify-between border-b border-white/8 pb-2">
+                              <h3 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-wide flex items-center gap-2">
+                                <span className="w-1.5 h-5 rounded-full bg-[#E11D2E]" />
+                                {cat}
+                              </h3>
+                              <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                                {catProducts.length} Produk
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap justify-center gap-2.5 sm:gap-6">
+                              {catProducts.map(renderProductCard)}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    );
-                  })}
-                </div>
+                  );
+                })()}
               </div>
             </ScrollSection>
           </div>
@@ -1256,7 +1411,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-7">
+          <nav className="hidden md:flex items-center gap-6">
             {navItems.map((item) => (
               <a
                 key={item.href}
@@ -1266,6 +1421,53 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 {item.label}
               </a>
             ))}
+
+            {cekStatusInNavbar && (
+              <div
+                className="relative"
+                onMouseLeave={() => setCekStatusDropdownOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCekStatusDropdownOpen((prev) => !prev)
+                  }
+                  onMouseEnter={() => setCekStatusDropdownOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-100 hover:text-white transition cursor-pointer"
+                >
+                  <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
+                  Cek Status
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                      cekStatusDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {cekStatusDropdownOpen && (
+                  <div className="absolute right-0 top-full pt-2 w-52 z-50">
+                    <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => openStatusTracker("scrim")}
+                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                      >
+                        <Swords className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
+                        Scrim Request
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openStatusTracker("order")}
+                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
+                        Status Pre Order
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
           <button
@@ -1282,7 +1484,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0d0d10] px-4 py-4 flex flex-col gap-3">
+          <div className="md:hidden border-t border-white/10 bg-[#0d0d10] px-4 py-4 flex flex-col gap-2.5 max-h-[80dvh] overflow-y-auto">
             {navItems.map((item) => (
               <a
                 key={item.href}
@@ -1293,6 +1495,46 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 {item.label}
               </a>
             ))}
+
+            {cekStatusInNavbar && (
+              <div className="pt-2.5 mt-1 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setMobileCekStatusOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between py-1.5 text-sm font-semibold uppercase tracking-wider text-white cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <PackageCheck className="w-4 h-4 text-[#E11D2E]" />
+                    Cek Status
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-zinc-400 transition-transform ${
+                      mobileCekStatusOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {mobileCekStatusOpen && (
+                  <div className="mt-1 pl-4 flex flex-col gap-1 border-l border-white/10 ml-2">
+                    <button
+                      type="button"
+                      onClick={() => openStatusTracker("scrim")}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
+                      Scrim Request
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openStatusTracker("order")}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
+                      Status Pre Order
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -1339,6 +1581,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
           data.branding.storeWhatsappNumber || data.branding.whatsappNumber
         }
         templates={data.templates}
+        smartHideNonApparel={storeSmartHideNonApparel}
         onInspectMedia={(item) => setLightboxItem(item)}
         onClose={() => setOrderProduct(null)}
       />
@@ -1346,6 +1589,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
       {/* ORDER & SCRIM STATUS TRACKING MODAL */}
       <OrderStatusModal
         open={orderStatusOpen}
+        mode={orderStatusMode}
         onClose={() => setOrderStatusOpen(false)}
       />
 

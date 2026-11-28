@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { PackageCheck, Search, Swords, X } from "lucide-react";
 import { BASE_PATH } from "@/lib/base-path";
@@ -77,9 +77,11 @@ const SCRIM_STATUS_META: Record<string, { label: string; cls: string }> = {
 
 export function OrderStatusModal({
   open,
+  mode = "all",
   onClose,
 }: {
   open: boolean;
+  mode?: "all" | "scrim" | "order";
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -90,6 +92,14 @@ export function OrderStatusModal({
 
   useLockBodyAndLenis(open);
 
+  useEffect(() => {
+    if (open) {
+      setSearched(false);
+      setOrders([]);
+      setScrims([]);
+    }
+  }, [open, mode]);
+
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
@@ -97,17 +107,33 @@ export function OrderStatusModal({
     setSearched(true);
     try {
       const q = encodeURIComponent(query.trim());
-      const [ordRes, scrRes] = await Promise.all([
-        fetch(`${BASE_PATH}/api/orders?q=${q}`),
-        fetch(`${BASE_PATH}/api/scrim?q=${q}`),
-      ]);
-      if (ordRes.ok) {
-        const json = (await ordRes.json()) as { orders: PublicOrderInfo[] };
-        setOrders(json.orders || []);
-      }
-      if (scrRes.ok) {
-        const json = (await scrRes.json()) as { scrims: PublicScrimInfo[] };
-        setScrims(json.scrims || []);
+      if (mode === "order") {
+        const ordRes = await fetch(`${BASE_PATH}/api/orders?q=${q}`);
+        if (ordRes.ok) {
+          const json = (await ordRes.json()) as { orders: PublicOrderInfo[] };
+          setOrders(json.orders || []);
+        }
+        setScrims([]);
+      } else if (mode === "scrim") {
+        const scrRes = await fetch(`${BASE_PATH}/api/scrim?q=${q}`);
+        if (scrRes.ok) {
+          const json = (await scrRes.json()) as { scrims: PublicScrimInfo[] };
+          setScrims(json.scrims || []);
+        }
+        setOrders([]);
+      } else {
+        const [ordRes, scrRes] = await Promise.all([
+          fetch(`${BASE_PATH}/api/orders?q=${q}`),
+          fetch(`${BASE_PATH}/api/scrim?q=${q}`),
+        ]);
+        if (ordRes.ok) {
+          const json = (await ordRes.json()) as { orders: PublicOrderInfo[] };
+          setOrders(json.orders || []);
+        }
+        if (scrRes.ok) {
+          const json = (await scrRes.json()) as { scrims: PublicScrimInfo[] };
+          setScrims(json.scrims || []);
+        }
       }
     } finally {
       setLoading(false);
@@ -148,10 +174,19 @@ export function OrderStatusModal({
               <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#E11D2E]">
-                    <PackageCheck className="w-3.5 h-3.5" /> Tracking Status
+                    {mode === "scrim" ? (
+                      <Swords className="w-3.5 h-3.5" />
+                    ) : (
+                      <PackageCheck className="w-3.5 h-3.5" />
+                    )}{" "}
+                    Tracking Status
                   </span>
                   <h3 className="font-display text-2xl font-bold uppercase text-white mt-0.5">
-                    Cek Status Pesanan &amp; Scrim
+                    {mode === "scrim"
+                      ? "Cek Status Scrim Request"
+                      : mode === "order"
+                        ? "Cek Status Pre Order"
+                        : "Cek Status Pesanan & Scrim"}
                   </h3>
                 </div>
                 <button
@@ -172,7 +207,13 @@ export function OrderStatusModal({
                     required
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Masukkan Kode (GL-xxxx / SCRIM-xxxx) atau No. WA"
+                    placeholder={
+                      mode === "scrim"
+                        ? "Masukkan Kode (SCRIM-xxxx) atau No. WA"
+                        : mode === "order"
+                          ? "Masukkan Kode (GL-xxxx) atau No. WA"
+                          : "Masukkan Kode (GL-xxxx / SCRIM-xxxx) atau No. WA"
+                    }
                     className="w-full rounded-lg border border-zinc-800 bg-zinc-900 pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
                   />
                 </div>
@@ -187,7 +228,11 @@ export function OrderStatusModal({
 
               {searched && !loading && orders.length === 0 && scrims.length === 0 && (
                 <div className="rounded-lg border border-white/10 bg-zinc-900/60 p-5 text-center text-xs text-zinc-400">
-                  Tidak ditemukan pesanan atau scrim dengan kode / nomor WA tersebut.
+                  {mode === "scrim"
+                    ? "Tidak ditemukan scrim request dengan kode / nomor WA tersebut."
+                    : mode === "order"
+                      ? "Tidak ditemukan pesanan pre order dengan kode / nomor WA tersebut."
+                      : "Tidak ditemukan pesanan atau scrim dengan kode / nomor WA tersebut."}
                 </div>
               )}
 

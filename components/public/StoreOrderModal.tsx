@@ -15,14 +15,34 @@ interface StoreOrderModalProps {
   product: StoreProduct | null;
   whatsappNumber: string;
   templates: MessageTemplatesConfig;
+  smartHideNonApparel?: boolean;
   onInspectMedia?: (item: LightboxMediaItem) => void;
   onClose: () => void;
+}
+
+function isNonApparelProduct(product: StoreProduct): boolean {
+  const realSizes = (product.sizes || [])
+    .map((s) => s.trim())
+    .filter((s) => s !== "" && s !== "-" && s.toLowerCase() !== "none");
+  if (realSizes.length === 0) return true;
+  const hay = `${product.category || ""} ${product.name || ""}`;
+  const looksApparel =
+    /\b(jersey|kaos|t-shirt|tshirt|baju|hoodie|jaket|jacket|kemeja|polo|celana|apparel)\b/i.test(
+      hay
+    );
+  const looksNonApparel =
+    /\b(lanyard|topi|cap|hat|beanie|gelang|wristband|bracelet|stiker|sticker|keychain|gantungan|pin|patch|mug|tumbler|mousepad|tas|totebag)\b/i.test(
+      hay
+    );
+  if (looksNonApparel && !looksApparel) return true;
+  return false;
 }
 
 export function StoreOrderModal({
   product,
   whatsappNumber,
   templates,
+  smartHideNonApparel = true,
   onInspectMedia,
   onClose,
 }: StoreOrderModalProps) {
@@ -45,6 +65,21 @@ export function StoreOrderModal({
 
   if (!product) return null;
 
+  const nonApparel = isNonApparelProduct(product);
+  const showSizeField = product.hideSizeField
+    ? false
+    : smartHideNonApparel
+      ? !nonApparel
+      : (product.sizes?.length ?? 0) > 0;
+  const showNotesField = product.hideNotesField
+    ? false
+    : smartHideNonApparel
+      ? !nonApparel
+      : true;
+
+  const effectiveSize = showSizeField ? size : "-";
+  const effectiveNotes = showNotesField ? notes || "-" : "-";
+
   const parsedQty = Math.max(1, parseInt(qtyText || "1", 10) || 1);
   const totalPrice = product.price * parsedQty;
 
@@ -66,13 +101,13 @@ export function StoreOrderModal({
         body: JSON.stringify({
           productId: product.id,
           productName: product.name,
-          size,
+          size: effectiveSize,
           qty: parsedQty,
           unitPrice: product.price,
           customerName: name,
           customerPhone: phone,
           address,
-          notes: notes || "-",
+          notes: effectiveNotes,
         }),
       });
       if (res.ok) {
@@ -93,13 +128,13 @@ export function StoreOrderModal({
       product: product.name,
       category: product.category,
       price: formatRupiah(product.price),
-      size,
+      size: effectiveSize,
       qty: parsedQty,
       total: formatRupiah(totalPrice),
       name,
       phone,
       address,
-      notes: notes || "-",
+      notes: effectiveNotes,
     });
     const message = orderCode
       ? `${baseMessage}\n\nKode Pesanan: *${orderCode}*`
@@ -219,28 +254,30 @@ export function StoreOrderModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                {templates.storeSizeLabel || "Ukuran Baju"}
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {product.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSize(s)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition border ${
-                      size === s
-                        ? "bg-[#E11D2E] border-[#E11D2E] text-white"
-                        : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
+          <div className={showSizeField ? "grid grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
+            {showSizeField && (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                  {templates.storeSizeLabel || "Ukuran Baju"}
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {product.sizes.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setSize(s)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-bold transition border ${
+                        size === s
+                          ? "bg-[#E11D2E] border-[#E11D2E] text-white"
+                          : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
                 {templates.storeQtyLabel || "Jumlah (Qty)"}
@@ -302,21 +339,23 @@ export function StoreOrderModal({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-              {templates.storeNotesLabel || "Catatan (Opsional)"}
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={
-                templates.storeNotesPlaceholder ||
-                "Custom IGN di punggung / catatan kurir"
-              }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
-            />
-          </div>
+          {showNotesField && (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                {templates.storeNotesLabel || "Catatan (Opsional)"}
+              </label>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={
+                  templates.storeNotesPlaceholder ||
+                  "Custom IGN di punggung / catatan kurir"
+                }
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between rounded-xl bg-zinc-900/80 border border-zinc-800 px-4 py-3">
             <span className="text-xs uppercase tracking-wider text-zinc-400">

@@ -195,6 +195,8 @@ export interface StoreProduct {
   description: string;
   sizes: string[];
   inStock: boolean;
+  hideSizeField?: boolean;
+  hideNotesField?: boolean;
 }
 
 export interface SponsorItem {
@@ -360,6 +362,12 @@ export interface BrandingConfig {
   adminLogo?: string;
   adminTitle?: string;
   navLabels?: NavLabels;
+  // Flexible Before / After UX toggles
+  aboutLightboxPerItem?: boolean;
+  cekStatusInNavbar?: boolean;
+  storeColoredBadges?: boolean;
+  storeGroupByCategory?: boolean;
+  storeSmartHideNonApparel?: boolean;
 }
 
 export interface ContactConfig {
