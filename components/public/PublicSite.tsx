@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Menu,
@@ -111,6 +111,7 @@ export function PublicSite({ data }: { data: SiteData }) {
 
 function PublicSiteInner({ data }: { data: SiteData }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [lightboxItem, setLightboxItem] = useState<LightboxMediaItem | null>(
     null
@@ -125,7 +126,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY_KEY);
   const [activeEvent, setActiveEvent] = useState<GalleryEvent | null>(null);
 
-  useLockBodyAndLenis(Boolean(activeEvent));
+  useLockBodyAndLenis(Boolean(activeEvent) || mobileMenuOpen);
 
   const activeEventMedia = activeEvent
     ? collectVisibleMediaList(
@@ -172,17 +173,17 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   useHistoryBack(scrimModalOpen, () => setScrimModalOpen(false), "scrim");
   useHistoryBack(Boolean(lightboxItem), () => setLightboxItem(null), "lightbox");
 
-  // Auto-hide mobile burger menu when user scrolls
+  // Close mobile burger menu only if user scrolls/touches OUTSIDE the drawer
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    const closeOnScroll = () => setMobileMenuOpen(false);
-    window.addEventListener("scroll", closeOnScroll, { passive: true });
-    window.addEventListener("wheel", closeOnScroll, { passive: true });
-    window.addEventListener("touchmove", closeOnScroll, { passive: true });
+    const closeIfOutside = (e: Event) => {
+      const target = e.target as Node | null;
+      if (target && mobileMenuRef.current?.contains(target)) return;
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener("wheel", closeIfOutside, { passive: true });
     return () => {
-      window.removeEventListener("scroll", closeOnScroll);
-      window.removeEventListener("wheel", closeOnScroll);
-      window.removeEventListener("touchmove", closeOnScroll);
+      window.removeEventListener("wheel", closeIfOutside);
     };
   }, [mobileMenuOpen]);
 
@@ -1605,7 +1606,18 @@ function PublicSiteInner({ data }: { data: SiteData }) {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0d0d10] px-4 py-4 flex flex-col gap-2.5 max-h-[80dvh] overflow-y-auto">
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden fixed inset-0 top-14 bg-black/60 z-30"
+            />
+            <div
+              ref={mobileMenuRef}
+              data-lenis-prevent
+              className="md:hidden relative z-40 border-t border-white/10 bg-[#0d0d10] px-4 pt-4 pb-12 flex flex-col gap-2.5 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain shadow-2xl"
+              style={{ WebkitOverflowScrolling: "touch" }}
+            >
             {navItems.map((item) => (
               <a
                 key={item.href}
@@ -1656,7 +1668,8 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 )}
               </div>
             )}
-          </div>
+            </div>
+          </>
         )}
       </header>
 
