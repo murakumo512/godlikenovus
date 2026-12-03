@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Menu,
@@ -14,6 +15,8 @@ import {
   PackageCheck,
   Swords,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Trophy,
 } from "lucide-react";
 import {
@@ -114,6 +117,7 @@ export function PublicSite({ data }: { data: SiteData }) {
 function PublicSiteInner({ data }: { data: SiteData }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const storePreviewScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [lightboxItem, setLightboxItem] = useState<LightboxMediaItem | null>(
     null
@@ -165,6 +169,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const storeGroupByCategory = data.branding.storeGroupByCategory !== false;
   const storeSmartHideNonApparel =
     data.branding.storeSmartHideNonApparel !== false;
+  const storePreviewMode = data.branding.storePreviewMode !== false;
   const navbarCompactGrouped = data.branding.navbarCompactGrouped !== false;
   const hiddenNavSet = new Set<SectionKey>(data.branding.hiddenNavItems || []);
 
@@ -377,7 +382,12 @@ function PublicSiteInner({ data }: { data: SiteData }) {
     .map((k) => ({
       key: k,
       label: sectionMetaMap[k].label,
-      href: `#${sectionMetaMap[k].anchorId}`,
+      href:
+        k === "store" && storePreviewMode
+          ? "/store"
+          : k === "tournaments"
+            ? "/tournaments"
+            : `#${sectionMetaMap[k].anchorId}`,
     }));
 
   // Compact grouped navbar buckets for clean desktop header
@@ -1134,6 +1144,145 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                       </div>
                     );
                   };
+
+                  if (storePreviewMode) {
+                    const previewCatMap = new Map<string, StoreProduct[]>();
+                    visibleStore.forEach((p) => {
+                      const cat = resolveStoreCategory(p);
+                      const arr = previewCatMap.get(cat) || [];
+                      arr.push(p);
+                      previewCatMap.set(cat, arr);
+                    });
+                    const previewCats = Array.from(previewCatMap.keys());
+                    const previewProducts =
+                      selectedStoreCategory === ALL_CATEGORY_KEY ||
+                      !previewCatMap.has(selectedStoreCategory)
+                        ? visibleStore.slice(0, 8)
+                        : (previewCatMap.get(selectedStoreCategory) || []).slice(
+                            0,
+                            8
+                          );
+
+                    const scrollPreview = (dir: -1 | 1) => {
+                      storePreviewScrollRef.current?.scrollBy({
+                        left: dir * 320,
+                        behavior: "smooth",
+                      });
+                    };
+
+                    return (
+                      <div className="space-y-6">
+                        {/* Team Liquid "Shop Liquid" style pill bar + arrows */}
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedStoreCategory(ALL_CATEGORY_KEY)
+                              }
+                              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                                selectedStoreCategory === ALL_CATEGORY_KEY
+                                  ? "bg-white text-zinc-950"
+                                  : "text-zinc-300 hover:bg-white/[0.06]"
+                              }`}
+                            >
+                              All
+                            </button>
+                            {previewCats.map((cat) => (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setSelectedStoreCategory(cat)}
+                                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                                  selectedStoreCategory === cat
+                                    ? "bg-white text-zinc-950"
+                                    : "text-zinc-300 hover:bg-white/[0.06]"
+                                }`}
+                              >
+                                {cat}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => scrollPreview(-1)}
+                              aria-label="Geser kiri"
+                              className="p-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/10 text-zinc-200 transition cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => scrollPreview(1)}
+                              aria-label="Geser kanan"
+                              className="p-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/10 text-zinc-200 transition cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Horizontal Product Preview Strip */}
+                        <div
+                          ref={storePreviewScrollRef}
+                          className="flex gap-3.5 sm:gap-5 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory"
+                        >
+                          {previewProducts.map((product) => (
+                            <Link
+                              key={product.id}
+                              href={`/store/${encodeURIComponent(product.id)}`}
+                              className="group snap-start shrink-0 w-[68vw] sm:w-[270px] lg:w-[295px] flex flex-col"
+                            >
+                              <div className="godlike-card relative aspect-square w-full overflow-hidden bg-zinc-900">
+                                <SmartMedia
+                                  src={product.image}
+                                  alt={product.name}
+                                  fit="contain-ambient"
+                                  className="w-full h-full"
+                                  imgClassName="group-hover:scale-105 transition duration-500"
+                                />
+                                {product.badge && (
+                                  <span
+                                    className={`absolute top-2.5 left-2.5 z-10 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStoreBadgeClass(
+                                      product.badge,
+                                      storeColoredBadges
+                                    )}`}
+                                  >
+                                    {product.badge}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="pt-3 space-y-0.5 px-0.5">
+                                <h3 className="font-display text-base sm:text-lg font-bold uppercase text-white group-hover:text-[#E11D2E] transition leading-snug break-words">
+                                  {product.name}
+                                </h3>
+                                <span className="block text-xs text-zinc-500">
+                                  {resolveStoreCategory(product)}
+                                </span>
+                                <span className="block text-sm font-bold text-rose-400 pt-0.5">
+                                  {formatRupiah(product.price)}
+                                </span>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+
+                        {/* "See the whole shop ->" CTA Link */}
+                        <div className="pt-1">
+                          <Link
+                            href="/store"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300 hover:text-amber-200 transition"
+                          >
+                            Lihat Semua Produk ({visibleStore.length})
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  }
 
                   if (!storeGroupByCategory) {
                     return (

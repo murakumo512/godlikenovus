@@ -420,6 +420,7 @@ export interface BrandingConfig {
   storeColoredBadges?: boolean;
   storeGroupByCategory?: boolean;
   storeSmartHideNonApparel?: boolean;
+  storePreviewMode?: boolean;
   navbarCompactGrouped?: boolean;
   hiddenNavItems?: SectionKey[];
 }

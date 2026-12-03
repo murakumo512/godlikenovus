@@ -1146,8 +1146,14 @@ export function AdminDashboard({
                         beforeDesc: "Before: Selalu tampilkan Ukuran Baju & Catatan.",
                       },
                       {
+                        key: "storePreviewMode" as const,
+                        title: "5. Store Halaman Terpisah (Ala Team Liquid)",
+                        afterDesc: "After: Di Home tampilkan preview 4 produk + link ke /store & halaman detail /store/[id].",
+                        beforeDesc: "Before: Semua katalog produk tampil penuh di halaman utama.",
+                      },
+                      {
                         key: "navbarCompactGrouped" as const,
-                        title: "5. Gaya Navbar Simple (Grup Dropdown)",
+                        title: "6. Gaya Navbar Simple (Grup Dropdown)",
                         afterDesc: "After: Menu digabung rapi jadi 4-5 menu utama (Teams, Explore, Store, Contact, Cek Status).",
                         beforeDesc: "Before: Semua link menu tampil sejajar di navbar.",
                       },
