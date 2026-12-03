@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Eye,
   EyeOff,
+  GitBranch,
   Plus,
   RefreshCw,
   Trash2,
@@ -21,6 +22,7 @@ import {
   TournamentStatus,
 } from "@/lib/types";
 import { ImageField } from "./ImageField";
+import { AdminBracketEditor } from "./AdminBracketEditor";
 
 export function AdminTournamentsPanel({
   data,
@@ -29,9 +31,9 @@ export function AdminTournamentsPanel({
   data: SiteData;
   setData: React.Dispatch<React.SetStateAction<SiteData>>;
 }) {
-  const [subTab, setSubTab] = useState<"tournaments" | "registrations">(
-    "tournaments"
-  );
+  const [subTab, setSubTab] = useState<
+    "tournaments" | "registrations" | "bracket"
+  >("tournaments");
   const [registrations, setRegistrations] = useState<TournamentRegistration[]>(
     []
   );
@@ -112,7 +114,7 @@ export function AdminTournamentsPanel({
   }, []);
 
   useEffect(() => {
-    if (subTab === "registrations") {
+    if (subTab === "registrations" || subTab === "bracket") {
       loadRegistrations();
     }
   }, [subTab, loadRegistrations]);
@@ -207,10 +209,29 @@ export function AdminTournamentsPanel({
             <Users className="w-3.5 h-3.5" />
             Pendaftar Masuk
           </button>
+          <button
+            type="button"
+            onClick={() => setSubTab("bracket")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              subTab === "bracket"
+                ? "bg-red-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+            }`}
+          >
+            <GitBranch className="w-3.5 h-3.5" />
+            Bracket Tree
+          </button>
         </div>
       </div>
 
-      {subTab === "tournaments" ? (
+      {subTab === "bracket" ? (
+        <AdminBracketEditor
+          tournaments={tournaments}
+          registrations={registrations}
+          onUpdateTournament={updateItem}
+          onReloadRegistrations={loadRegistrations}
+        />
+      ) : subTab === "tournaments" ? (
         <div className="space-y-6">
           {/* Section Headings Editor */}
           <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 space-y-3">

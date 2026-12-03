@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   Copy,
+  GitBranch,
   MapPin,
   MessageCircle,
   PackageCheck,
@@ -227,14 +228,27 @@ export function TournamentsPageClient({
               </span>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => setStatusModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
-            >
-              <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
-              Cek Status
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href={
+                  active
+                    ? `/bracket?id=${encodeURIComponent(active.id)}`
+                    : "/bracket"
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300 transition whitespace-nowrap"
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                Bracket
+              </Link>
+              <button
+                type="button"
+                onClick={() => setStatusModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
+              >
+                <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
+                Cek Status
+              </button>
+            </div>
           </div>
         </header>
 

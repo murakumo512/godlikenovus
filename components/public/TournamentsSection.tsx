@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
+  GitBranch,
   MapPin,
   Ticket,
   Trophy,
@@ -204,7 +205,7 @@ export function TournamentsSection({
                     {homeSections.tournamentsSubtitle ||
                       "Ikuti turnamen resmi Godlike Novus! Daftarkan tim kamu langsung melalui halaman pendaftaran dan pantau status tim secara real-time."}
                   </p>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
                     <Link
                       href="/tournaments"
                       className="inline-flex items-center gap-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 px-7 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-zinc-950 shadow-lg transition"
@@ -212,6 +213,13 @@ export function TournamentsSection({
                       <Ticket className="w-4 h-4" />
                       Daftar Tournament
                       <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/bracket"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-black/25 hover:bg-black/45 px-5 py-3.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white transition"
+                    >
+                      <GitBranch className="w-4 h-4 text-amber-300" />
+                      Lihat Bracket
                     </Link>
                   </div>
                 </div>
@@ -243,14 +251,23 @@ export function TournamentsSection({
                 </h2>
               </div>
 
-              <Link
-                href="/tournaments"
-                className="inline-flex items-center gap-2 self-start sm:self-end rounded-lg bg-[#E11D2E] hover:bg-red-600 px-5 py-2.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white transition"
-              >
-                <Ticket className="w-4 h-4" />
-                Daftar Tournament
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-end">
+                <Link
+                  href="/bracket"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/15 hover:border-amber-400/60 bg-white/[0.04] px-4 py-2.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-zinc-100 hover:text-amber-300 transition"
+                >
+                  <GitBranch className="w-4 h-4 text-amber-300" />
+                  Lihat Bracket
+                </Link>
+                <Link
+                  href="/tournaments"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 px-5 py-2.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white transition"
+                >
+                  <Ticket className="w-4 h-4" />
+                  Daftar Tournament
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
 
             <div className="flex flex-wrap justify-center gap-4 sm:gap-6">

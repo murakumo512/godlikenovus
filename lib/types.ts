@@ -68,6 +68,32 @@ export type TournamentRegistrationStatus =
   | "checked-in"
   | "rejected";
 
+export interface BracketMatch {
+  id: string;
+  teamA: string;
+  teamB: string;
+  scoreA?: number | null;
+  scoreB?: number | null;
+  winner?: "A" | "B" | null;
+  bestOf?: string;
+  schedule?: string;
+  status?: "upcoming" | "live" | "done";
+}
+
+export interface BracketRound {
+  id: string;
+  name: string;
+  bestOf?: string;
+  matches: BracketMatch[];
+}
+
+export interface TournamentBracket {
+  enabled?: boolean;
+  size: 4 | 8 | 16 | 32;
+  rounds: BracketRound[];
+  champion?: string;
+}
+
 export interface TournamentItem {
   id: string;
   title: string;
@@ -86,6 +112,7 @@ export interface TournamentItem {
   rules?: string;
   whatsappContact?: string;
   enabled?: boolean;
+  bracket?: TournamentBracket;
 }
 
 export interface TournamentRegistration {
