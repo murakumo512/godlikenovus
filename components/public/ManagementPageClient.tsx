@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, Users } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { SiteData } from "@/lib/types";
 import { assetUrl } from "@/lib/base-path";
 import {
@@ -12,115 +12,145 @@ import {
 } from "./MediaDisplay";
 import { SmoothScrollProvider } from "./SmoothScroll";
 
+function normalizeHref(raw?: string) {
+  const val = (raw || "").trim();
+  if (!val) return "";
+  if (/^https?:\/\//i.test(val)) return val;
+  return `https://${val}`;
+}
+
 export function ManagementPageClient({ data }: { data: SiteData }) {
   const [lightboxItem, setLightboxItem] = useState<LightboxMediaItem | null>(
     null
   );
 
-  const siteTheme = data.branding.siteTheme || "dark-crimson";
   const navbarLogo = data.branding.navbarLogo || data.branding.logoWhite;
+  const siteTheme = data.branding.siteTheme || "dark-crimson";
+
   const activeDivisions = (data.management || []).filter(
     (d) => d.enabled !== false
   );
-
-  const normalizeHref = (raw?: string) => {
-    const val = (raw || "").trim();
-    if (!val) return "";
-    if (/^https?:\/\//i.test(val)) return val;
-    return `https://${val}`;
-  };
 
   return (
     <SmoothScrollProvider>
       <div
         data-site-theme={siteTheme}
-        className="min-h-screen bg-[#0a0a0c] text-zinc-100"
+        className="min-h-screen bg-[#08090d] text-zinc-100"
       >
-        {/* Top Sticky Bar */}
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0c]/90 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        {/* Minimal Editorial Navbar */}
+        <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-8">
+              <Link href="/" className="flex items-center gap-2.5 shrink-0">
+                {navbarLogo && (
+                  <img
+                    src={assetUrl(navbarLogo)}
+                    alt={data.branding.teamName}
+                    className="h-8 w-auto object-contain"
+                  />
+                )}
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+                  {data.branding.teamName}
+                </span>
+              </Link>
+
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+                <Link
+                  href="/"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Home
+                </Link>
+                <Link
+                  href="/tournaments"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Tournaments
+                </Link>
+                <Link
+                  href="/store"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Store
+                </Link>
+                <Link href="/management" className="text-white">
+                  Management
+                </Link>
+              </nav>
+            </div>
+
             <Link
               href="/#management"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition"
+              className="rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs sm:text-sm font-medium text-zinc-100 transition"
             >
-              <ArrowLeft className="w-4 h-4 text-[#E11D2E]" />
               Kembali ke Home
-            </Link>
-
-            <Link href="/" className="flex items-center gap-2.5">
-              <img
-                src={assetUrl(navbarLogo)}
-                alt={data.branding.teamName}
-                className="h-8 w-auto object-contain"
-              />
-              <span className="font-display text-base sm:text-lg font-bold uppercase tracking-wide text-white hidden sm:inline">
-                {data.branding.teamName}
-              </span>
             </Link>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
-          {/* Page Header */}
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E11D2E] block">
-              {data.homeSections.managementBadge || "Struktur Organisasi"}
-            </span>
-            <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase text-white leading-[0.94]">
-              {data.homeSections.managementTitleWhite || "OUR"}{" "}
-              <span className="godlike-gradient-text">
-                {data.homeSections.managementTitleAccent || "MANAGEMENT"}
-              </span>
-            </h1>
-            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-              {data.homeSections.managementSubtitle ||
-                "Tim manajemen di balik operasional, divisi kompetitif, media, komunitas, dan kemitraan Godlike Novus."}
-            </p>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-14">
+          {/* Breadcrumb + Clean Editorial Header */}
+          <div className="space-y-6 border-b border-white/[0.07] pb-8">
+            <nav className="flex items-center gap-2 text-xs text-zinc-400">
+              <Link href="/" className="hover:text-white transition">
+                Home
+              </Link>
+              <span className="text-zinc-600">›</span>
+              <span className="text-zinc-100 font-medium">Management</span>
+            </nav>
+
+            <div className="max-w-2xl space-y-2">
+              <h1 className="font-display text-3xl sm:text-5xl font-bold text-white">
+                Our Management
+              </h1>
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
+                {data.homeSections.managementSubtitle ||
+                  "Tim manajemen di balik operasional, divisi kompetitif, media, komunitas, dan kemitraan Godlike Novus."}
+              </p>
+            </div>
           </div>
 
-          {/* Dynamic Divisions List */}
+          {/* Dynamic Divisions */}
           {activeDivisions.length === 0 ? (
-            <div className="godlike-card rounded-lg p-8 text-center text-sm text-zinc-400">
+            <div className="py-16 text-center text-sm text-zinc-400">
               Belum ada divisi management yang diaktifkan.
             </div>
           ) : (
-            <div className="space-y-14">
+            <div className="space-y-16">
               {activeDivisions.map((division) => {
                 const members = (division.members || []).filter(
                   (m) => m.enabled !== false
                 );
                 return (
                   <section key={division.id} className="space-y-6">
-                    <div className="border-b border-white/10 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/[0.07] pb-3.5">
                       <div>
-                        <h2 className="font-display text-2xl sm:text-4xl font-bold uppercase text-white leading-tight">
+                        <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
                           {division.name}
                         </h2>
                         {division.description && (
-                          <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+                          <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
                             {division.description}
                           </p>
                         )}
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 shrink-0">
-                        <Users className="w-3.5 h-3.5 text-[#E11D2E]" />
-                        {members.length} Pengurus
+                      <span className="text-xs text-zinc-500 shrink-0">
+                        {members.length} anggota
                       </span>
                     </div>
 
                     {members.length === 0 ? (
-                      <p className="text-xs sm:text-sm text-zinc-500 italic">
-                        Anggota divisi {division.name} segera diperbarui melalui
-                        Admin.
+                      <p className="text-sm text-zinc-500">
+                        Anggota divisi {division.name} segera diperbarui.
                       </p>
                     ) : (
-                      <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
                         {members.map((member) => {
                           const href = normalizeHref(member.socialUrl);
                           return (
                             <article
                               key={member.id}
-                              className="godlike-card group w-[calc(50%-0.5rem)] sm:w-[230px] md:w-[250px] rounded-md overflow-hidden flex flex-col"
+                              className="group flex flex-col"
                             >
                               <div
                                 onClick={() =>
@@ -129,46 +159,40 @@ export function ManagementPageClient({ data }: { data: SiteData }) {
                                     items: [member.photo || navbarLogo],
                                     initialIndex: 0,
                                     title: member.name,
-                                    caption: `${member.role} — ${division.name}${
-                                      member.bio ? ` · ${member.bio}` : ""
-                                    }`,
+                                    caption: `${member.role} — ${division.name}`,
                                   })
                                 }
-                                title="Klik untuk lihat foto penuh"
-                                className="relative aspect-[4/4.4] bg-zinc-900 overflow-hidden cursor-zoom-in"
+                                className="tl-media-tile aspect-[4/4.4] w-full cursor-zoom-in"
                               >
                                 <SmartMedia
                                   src={member.photo || navbarLogo}
                                   alt={member.name}
                                   fit="contain-ambient"
                                   className="w-full h-full"
-                                  imgClassName="group-hover:scale-105 transition duration-500"
+                                  imgClassName="group-hover:scale-[1.03] transition duration-500"
                                 />
                               </div>
 
-                              <div className="p-3 sm:p-4 border-t border-white/8 flex-1 flex flex-col justify-between gap-2">
-                                <div>
-                                  <span className="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[#E11D2E] leading-snug break-words">
-                                    {member.role}
-                                  </span>
-                                  <h3 className="font-display text-base sm:text-xl font-bold uppercase text-white leading-snug break-words mt-0.5">
-                                    {member.name}
-                                  </h3>
-                                  {member.bio && (
-                                    <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed break-words">
-                                      {member.bio}
-                                    </p>
-                                  )}
-                                </div>
-
+                              <div className="pt-3.5 space-y-1">
+                                <span className="block text-xs font-medium text-zinc-400">
+                                  {member.role}
+                                </span>
+                                <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug break-words">
+                                  {member.name}
+                                </h3>
+                                {member.bio && (
+                                  <p className="text-xs text-zinc-500 leading-relaxed break-words pt-0.5">
+                                    {member.bio}
+                                  </p>
+                                )}
                                 {href && (
                                   <a
                                     href={href}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="mt-2 pt-2 border-t border-white/8 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-[#E11D2E] transition"
+                                    className="pt-1.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-300 hover:text-white transition"
                                   >
-                                    Sosial Media
+                                    Social
                                     <ExternalLink className="w-3 h-3" />
                                   </a>
                                 )}

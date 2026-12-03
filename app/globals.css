@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -10,7 +10,9 @@
     font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.011em;
+    background-color: #08090d;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   html.lenis,
   html.lenis body {
@@ -18,12 +20,12 @@
   }
 }
 
-/* Team Liquid-style natural tight UI typography (removes robotic wide-tracked AI small text) */
+/* Team Liquid-style natural tight UI typography */
 [data-site-theme] .tracking-wider,
 [data-site-theme] .tracking-widest,
 [data-site-theme] [class*="tracking-[0.1"],
 [data-site-theme] [class*="tracking-[0.2"] {
-  letter-spacing: 0.025em !important;
+  letter-spacing: 0.015em !important;
 }
 
 .lenis.lenis-smooth {
@@ -31,10 +33,7 @@
 }
 
 .godlike-gradient-text {
-  background-image: linear-gradient(100deg, #e11d2e 0%, #fb7185 45%, #ffffff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #f43f5e;
 }
 
 /* Theme 2: Merah-Putih Clean Editorial (High-contrast light background) */
@@ -104,23 +103,39 @@
 }
 
 .font-display {
-  font-family: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font-family: var(--font-space), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.028em;
 }
 
-/* Natural Instagram-style curved card (clean, understated, zero AI neon glow) */
+/* Team Liquid-inspired clean architectural surface (no AI glow, crisp subtle border, smooth easing) */
 .godlike-card {
   position: relative;
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #121216;
-  box-shadow: 0 4px 18px -8px rgba(0, 0, 0, 0.6);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #101218;
+  box-shadow: none;
+  transition:
+    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .godlike-card:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #141720;
+}
+
+/* Clean frameless media tile (used by Store & Gallery like teamliquid.com) */
+.tl-media-tile {
+  position: relative;
+  border-radius: 12px;
+  background: #12151e;
+  overflow: hidden;
+  transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tl-media-tile:hover {
+  background: #171b26;
 }
 
 [data-site-theme="red-white"] .godlike-card {

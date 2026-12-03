@@ -665,10 +665,10 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         <button
                           type="button"
                           onClick={() => setScrimModalOpen(true)}
-                          className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#E11D2E] via-rose-600 to-rose-500 hover:brightness-110 px-7 py-3.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(225,29,46,0.32)] transition cursor-pointer"
+                          className="inline-flex items-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3.5 text-sm font-semibold transition cursor-pointer"
                         >
-                          <Swords className="w-4 h-4" />
                           {hs.scrimButtonText || "Ajukan Scrim Request"}
+                          <ArrowRight className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -678,14 +678,14 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         type="button"
                         onClick={() => setScrimModalOpen(true)}
                         title={hs.scrimButtonText || "Ajukan Scrim Request"}
-                        className="group relative flex items-center justify-center w-48 h-48 sm:w-60 sm:h-60 md:w-64 md:h-64 border border-white/10 bg-black/35 p-5 hover:border-[#E11D2E]/60 transition cursor-pointer"
+                        className="group relative flex items-center justify-center w-48 h-48 sm:w-56 sm:h-56 rounded-2xl bg-[#12151e] p-6 transition cursor-pointer"
                       >
                         <img
                           src={assetUrl(hs.scrimImage || "/images/scrim-swords.svg")}
                           alt="Scrim Request"
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                          className="w-full h-full object-contain group-hover:scale-105 transition duration-500"
                         />
                       </button>
                     </div>
@@ -1223,10 +1223,10 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                           </div>
                         </div>
 
-                        {/* Horizontal Product Preview Strip */}
+                        {/* Horizontal Product Preview Strip (Frameless Team Liquid Style) */}
                         <div
                           ref={storePreviewScrollRef}
-                          className="flex gap-3.5 sm:gap-5 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory"
+                          className="flex gap-4 sm:gap-6 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory"
                         >
                           {previewProducts.map((product) => (
                             <Link
@@ -1234,17 +1234,17 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                               href={`/store/${encodeURIComponent(product.id)}`}
                               className="group snap-start shrink-0 w-[68vw] sm:w-[270px] lg:w-[295px] flex flex-col"
                             >
-                              <div className="godlike-card relative aspect-square w-full overflow-hidden bg-zinc-900">
+                              <div className="tl-media-tile aspect-square w-full">
                                 <SmartMedia
                                   src={product.image}
                                   alt={product.name}
                                   fit="contain-ambient"
                                   className="w-full h-full"
-                                  imgClassName="group-hover:scale-105 transition duration-500"
+                                  imgClassName="group-hover:scale-[1.03] transition duration-500 ease-out"
                                 />
                                 {product.badge && (
                                   <span
-                                    className={`absolute top-2.5 left-2.5 z-10 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStoreBadgeClass(
+                                    className={`absolute top-3 left-3 z-10 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${getStoreBadgeClass(
                                       product.badge,
                                       storeColoredBadges
                                     )}`}
@@ -1254,14 +1254,14 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                                 )}
                               </div>
 
-                              <div className="pt-3 space-y-0.5 px-0.5">
-                                <h3 className="font-display text-base sm:text-lg font-bold uppercase text-white group-hover:text-[#E11D2E] transition leading-snug break-words">
+                              <div className="pt-3.5 space-y-0.5">
+                                <h3 className="font-display text-sm sm:text-base font-bold uppercase text-white group-hover:text-zinc-300 transition leading-snug break-words">
                                   {product.name}
                                 </h3>
-                                <span className="block text-xs text-zinc-500">
+                                <span className="block text-xs text-zinc-400">
                                   {resolveStoreCategory(product)}
                                 </span>
-                                <span className="block text-sm font-bold text-rose-400 pt-0.5">
+                                <span className="block text-sm font-semibold text-[#f5c451] pt-0.5">
                                   {formatRupiah(product.price)}
                                 </span>
                               </div>
@@ -1273,9 +1273,9 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         <div className="pt-1">
                           <Link
                             href="/store"
-                            className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300 hover:text-amber-200 transition"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-[#f5c451] hover:text-amber-300 transition"
                           >
-                            Lihat Semua Produk ({visibleStore.length})
+                            See the whole shop
                             <ArrowRight className="w-4 h-4" />
                           </Link>
                         </div>
@@ -1554,17 +1554,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
             }}
           />
         </div>
-      ) : (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 80% 45% at 15% 0%, rgba(225,29,46,0.14) 0%, transparent 65%), radial-gradient(ellipse 70% 45% at 85% 100%, rgba(255,255,255,0.06) 0%, transparent 65%)",
-          }}
-        />
-      )}
-      <ScrollHudRail sections={hudSections} />
+      ) : null}
 
       <KprPreloader
         opening={data.opening}
@@ -1574,34 +1564,29 @@ function PublicSiteInner({ data }: { data: SiteData }) {
         fallbackLogo={navbarLogo}
       />
 
-      {/* CLEAN NATURAL NAVBAR */}
-      <header className="fixed top-0 inset-x-0 z-40 border-b border-white/8 bg-[#0a0a0c]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
-          <a href="#top" className="flex items-center gap-3 shrink-0">
+      {/* TEAM LIQUID-STYLE EDITORIAL NAVBAR */}
+      <header className="fixed top-0 inset-x-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-2.5 shrink-0">
             {navbarLogo && (
               <img
                 src={assetUrl(navbarLogo)}
                 alt={navbarTitle}
-                className="h-8 sm:h-9 w-auto object-contain shrink-0"
+                className="h-8 w-auto object-contain shrink-0"
               />
             )}
-            <div className="shrink-0">
-              <span className="font-display text-lg sm:text-xl font-bold uppercase text-white block leading-none whitespace-nowrap">
-                {navbarTitle}
-              </span>
-              <span className="text-[10px] font-medium tracking-[0.16em] text-zinc-400 block mt-0.5 whitespace-nowrap">
-                {navbarSubtitle}
-              </span>
-            </div>
+            <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
+              {navbarTitle}
+            </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-5 lg:gap-6">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
             {navbarCompactGrouped ? (
               <>
                 {teamGroupItems.length === 1 ? (
                   <a
                     href={teamGroupItems[0].href}
-                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                    className="text-zinc-300 hover:text-white transition whitespace-nowrap"
                   >
                     {teamGroupItems[0].label}
                   </a>
@@ -1616,7 +1601,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         setOpenNavGroup((g) => (g === "teams" ? null : "teams"))
                       }
                       onMouseEnter={() => setOpenNavGroup("teams")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
                     >
                       Teams
                       <ChevronDown
@@ -1627,13 +1612,13 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     </button>
                     {openNavGroup === "teams" && (
                       <div className="absolute left-0 top-full pt-2 w-48 z-50">
-                        <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                        <div className="rounded-xl border border-white/[0.08] bg-[#11131a] shadow-2xl p-1.5 flex flex-col gap-0.5">
                           {teamGroupItems.map((sub) => (
                             <a
                               key={sub.href}
                               href={sub.href}
                               onClick={() => setOpenNavGroup(null)}
-                              className="px-3 py-2 rounded-lg text-xs font-medium uppercase tracking-wider text-zinc-200 hover:bg-white/[0.08] hover:text-white transition"
+                              className="px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition"
                             >
                               {sub.label}
                             </a>
@@ -1647,7 +1632,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 {infoGroupItems.length === 1 ? (
                   <a
                     href={infoGroupItems[0].href}
-                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                    className="text-zinc-300 hover:text-white transition whitespace-nowrap"
                   >
                     {infoGroupItems[0].label}
                   </a>
@@ -1664,7 +1649,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         )
                       }
                       onMouseEnter={() => setOpenNavGroup("explore")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 text-zinc-300 hover:text-white transition whitespace-nowrap cursor-pointer"
                     >
                       Explore
                       <ChevronDown
@@ -1675,13 +1660,13 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     </button>
                     {openNavGroup === "explore" && (
                       <div className="absolute left-0 top-full pt-2 w-48 z-50">
-                        <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                        <div className="rounded-xl border border-white/[0.08] bg-[#11131a] shadow-2xl p-1.5 flex flex-col gap-0.5">
                           {infoGroupItems.map((sub) => (
                             <a
                               key={sub.href}
                               href={sub.href}
                               onClick={() => setOpenNavGroup(null)}
-                              className="px-3 py-2 rounded-lg text-xs font-medium uppercase tracking-wider text-zinc-200 hover:bg-white/[0.08] hover:text-white transition"
+                              className="px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition"
                             >
                               {sub.label}
                             </a>
@@ -1696,7 +1681,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                   <a
                     key={item.href}
                     href={item.href}
-                    className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                    className="text-zinc-300 hover:text-white transition whitespace-nowrap"
                   >
                     {item.label}
                   </a>
@@ -1707,7 +1692,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 hover:text-white transition whitespace-nowrap"
+                  className="text-zinc-300 hover:text-white transition whitespace-nowrap"
                 >
                   {item.label}
                 </a>
@@ -1725,9 +1710,8 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     setCekStatusDropdownOpen((prev) => !prev)
                   }
                   onMouseEnter={() => setCekStatusDropdownOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
                 >
-                  <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                   Cek Status
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-zinc-400 transition-transform shrink-0 ${
@@ -1737,30 +1721,27 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 </button>
 
                 {cekStatusDropdownOpen && (
-                  <div className="absolute right-0 top-full pt-2 w-52 z-50">
-                    <div className="rounded-xl border border-white/12 bg-[#121216] shadow-2xl p-1.5 flex flex-col gap-0.5">
+                  <div className="absolute right-0 top-full pt-2 w-48 z-50">
+                    <div className="rounded-xl border border-white/[0.08] bg-[#11131a] shadow-2xl p-1.5 flex flex-col gap-0.5">
                       <button
                         type="button"
                         onClick={() => openStatusTracker("scrim")}
-                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
                       >
-                        <Swords className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                         Scrim Request
                       </button>
                       <button
                         type="button"
                         onClick={() => openStatusTracker("order")}
-                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
                       >
-                        <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                         Status Pre Order
                       </button>
                       <button
                         type="button"
                         onClick={() => openStatusTracker("tournament")}
-                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
                       >
-                        <Trophy className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                         Status Tournament
                       </button>
                     </div>

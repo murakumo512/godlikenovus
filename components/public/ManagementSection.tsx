@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { HomeSectionsConfig, ManagementDivision } from "@/lib/types";
 import { ScrollSection } from "./SmoothScroll";
 import { SmartMedia } from "./MediaDisplay";
@@ -22,7 +22,6 @@ export function ManagementSection({
       .map((m) => ({ ...m, divisionName: d.name }))
   );
 
-  // Build up to 4 stacked cards front-to-back (Reign 9 style depth stack)
   const stackCards =
     allMembers.length > 0
       ? allMembers.slice(0, 4).map((m) => ({
@@ -40,24 +39,20 @@ export function ManagementSection({
 
   return (
     <ScrollSection id="management" showDivider={true}>
-      <div className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="godlike-card rounded-xl p-6 sm:p-10 md:p-12 overflow-hidden">
+      <div className="py-12 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="rounded-2xl bg-[#101218] border border-white/[0.07] p-7 sm:p-12 md:p-14 overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left: Heading, Active Divisions, CTA to /management */}
             <div className="lg:col-span-6 space-y-5">
-              <div>
-                <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#E11D2E] block mb-2">
-                  {homeSections.managementBadge || "Struktur Organisasi"}
+              <div className="space-y-2">
+                <span className="text-xs font-medium text-zinc-400 block">
+                  {homeSections.managementBadge || "Organization"}
                 </span>
-                <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94]">
-                  {homeSections.managementTitleWhite || "OUR"}{" "}
-                  <span className="godlike-gradient-text">
-                    {homeSections.managementTitleAccent || "MANAGEMENT"}
-                  </span>
+                <h2 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.04]">
+                  Our Management
                 </h2>
               </div>
 
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
                 {homeSections.managementSubtitle ||
                   "Tim manajemen di balik operasional, divisi kompetitif, media, komunitas, dan kemitraan Godlike Novus."}
               </p>
@@ -67,7 +62,7 @@ export function ManagementSection({
                   {activeDivisions.map((div) => (
                     <span
                       key={div.id}
-                      className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider border border-white/15 bg-white/5 text-zinc-200 rounded"
+                      className="px-3 py-1 text-xs font-medium bg-white/[0.05] text-zinc-300 rounded-md"
                     >
                       {div.name}
                     </span>
@@ -78,32 +73,29 @@ export function ManagementSection({
               <div className="pt-2">
                 <Link
                   href="/management"
-                  className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#E11D2E] via-rose-600 to-rose-500 hover:brightness-110 px-6 py-3.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(225,29,46,0.3)] transition"
+                  className="inline-flex items-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3.5 text-sm font-semibold transition"
                 >
-                  <Users className="w-4 h-4" />
-                  {homeSections.managementButtonText ||
-                    "Lihat Struktur Management"}
+                  {homeSections.managementButtonText || "Lihat Management"}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
 
-            {/* Right: Stacked Front-to-Back Management Photo Deck -> Click opens /management */}
             <div className="lg:col-span-6 flex items-center justify-center py-4 sm:py-6">
               <Link
                 href="/management"
-                className="group relative block w-[230px] sm:w-[270px] h-[290px] sm:h-[340px]"
+                className="group relative block w-[220px] sm:w-[260px] h-[280px] sm:h-[330px]"
                 title="Buka halaman Our Management"
               >
                 {stackCards
                   .slice()
                   .reverse()
                   .map((card, revIdx) => {
-                    const depth = stackCards.length - 1 - revIdx; // 0 = front, 1,2,3 = back
-                    const offsetX = depth * 22;
-                    const offsetY = depth * -12;
-                    const scale = 1 - depth * 0.065;
-                    const rotate = depth === 0 ? 0 : depth % 2 === 1 ? 4 : -4;
+                    const depth = stackCards.length - 1 - revIdx;
+                    const offsetX = depth * 20;
+                    const offsetY = depth * -10;
+                    const scale = 1 - depth * 0.06;
+                    const rotate = depth === 0 ? 0 : depth % 2 === 1 ? 3.5 : -3.5;
                     const opacity = 1 - depth * 0.18;
 
                     return (
@@ -114,10 +106,10 @@ export function ManagementSection({
                           zIndex: 10 - depth,
                           opacity,
                         }}
-                        className="absolute inset-0 rounded-xl overflow-hidden border border-white/15 bg-zinc-950 shadow-2xl transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="absolute inset-0 rounded-xl overflow-hidden border border-white/[0.12] bg-[#12151e] shadow-2xl transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       >
                         <div className="relative w-full h-full flex flex-col">
-                          <div className="relative flex-1 bg-zinc-950 overflow-hidden flex items-center justify-center">
+                          <div className="relative flex-1 bg-[#12151e] overflow-hidden flex items-center justify-center">
                             <SmartMedia
                               src={card.photo}
                               alt={card.name}
@@ -126,11 +118,11 @@ export function ManagementSection({
                             />
                             <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                           </div>
-                          <div className="absolute inset-x-0 bottom-0 p-4">
-                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#E11D2E]">
+                          <div className="absolute inset-x-0 bottom-0 z-[3] p-4">
+                            <span className="block text-[11px] font-medium text-zinc-300">
                               {card.role}
                             </span>
-                            <span className="block font-display text-lg sm:text-xl font-bold uppercase text-white leading-tight mt-0.5">
+                            <span className="block font-display text-lg font-bold text-white leading-tight mt-0.5">
                               {card.name}
                             </span>
                           </div>

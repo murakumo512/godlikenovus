@@ -2,27 +2,19 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Crown,
-  GitBranch,
-  Ticket,
-  Trophy,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { Minus, Plus, Trophy } from "lucide-react";
 import { SiteData, TournamentBracket, TournamentItem } from "@/lib/types";
 import { assetUrl } from "@/lib/base-path";
 import { createEmptyBracket } from "@/lib/bracket-utils";
 import { SmoothScrollProvider } from "./SmoothScroll";
 
-const CARD_W = 236;
-const CARD_H = 88;
-const GAP_Y = 22;
-const CONN_W = 48;
+const CARD_W = 240;
+const CARD_H = 84;
+const GAP_Y = 24;
+const CONN_W = 52;
 const COL_STEP = CARD_W + CONN_W;
-const HEADER_H = 48;
-const CHAMP_W = 210;
+const HEADER_H = 44;
+const CHAMP_W = 216;
 
 function HorizontalBracketTree({
   bracket,
@@ -34,7 +26,6 @@ function HorizontalBracketTree({
   const rounds = bracket.rounds || [];
   const firstRoundCount = rounds[0]?.matches.length || 0;
 
-  // Compute exact Y center for every match in every round
   const layout = useMemo(() => {
     const centers: number[][] = [];
     for (let r = 0; r < rounds.length; r++) {
@@ -70,7 +61,8 @@ function HorizontalBracketTree({
   if (rounds.length === 0) return null;
 
   const finalRoundIdx = rounds.length - 1;
-  const finalCenterY = layout.centers[finalRoundIdx]?.[0] ?? HEADER_H + CARD_H / 2;
+  const finalCenterY =
+    layout.centers[finalRoundIdx]?.[0] ?? HEADER_H + CARD_H / 2;
   const finalXRight = finalRoundIdx * COL_STEP + CARD_W;
   const champX = finalXRight + CONN_W;
 
@@ -92,7 +84,7 @@ function HorizontalBracketTree({
             position: "relative",
           }}
         >
-          {/* SVG Tree Connector Lines (Left -> Right to Grand Final -> Champion) */}
+          {/* Clean Editorial SVG Connectors */}
           <svg
             width={layout.totalWidth}
             height={layout.totalHeight}
@@ -116,27 +108,28 @@ function HorizontalBracketTree({
                     key={`conn-${rIdx}-${mIdx}`}
                     d={`M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`}
                     stroke={
-                      isResolved ? "#E11D2E" : "rgba(255,255,255,0.16)"
+                      isResolved
+                        ? "rgba(255,255,255,0.55)"
+                        : "rgba(255,255,255,0.12)"
                     }
-                    strokeWidth={isResolved ? 2.2 : 1.5}
+                    strokeWidth={1.5}
                     strokeLinejoin="round"
                   />
                 );
               });
             })}
 
-            {/* Final -> Champion Connector */}
             <path
               d={`M ${finalXRight} ${finalCenterY} H ${champX}`}
               stroke={
-                bracket.champion ? "#fbbf24" : "rgba(255,255,255,0.18)"
+                bracket.champion ? "#f5c451" : "rgba(255,255,255,0.14)"
               }
-              strokeWidth={bracket.champion ? 2.5 : 1.5}
-              strokeDasharray={bracket.champion ? undefined : "5 5"}
+              strokeWidth={1.5}
+              strokeDasharray={bracket.champion ? undefined : "4 4"}
             />
           </svg>
 
-          {/* Round Column Headers */}
+          {/* Clean Round Headers */}
           {rounds.map((round, rIdx) => {
             const isFinal = rIdx === finalRoundIdx;
             return (
@@ -148,23 +141,17 @@ function HorizontalBracketTree({
                   top: 0,
                   width: `${CARD_W}px`,
                 }}
-                className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-zinc-900/90 px-3 py-1.5"
+                className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]"
               >
                 <span
-                  className={`text-[11px] font-bold uppercase tracking-wider truncate ${
-                    isFinal ? "text-amber-300" : "text-zinc-200"
+                  className={`text-xs font-semibold truncate ${
+                    isFinal ? "text-[#f5c451]" : "text-zinc-300"
                   }`}
                 >
                   {round.name}
                 </span>
                 {round.bestOf && (
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
-                      isFinal
-                        ? "bg-amber-400 text-zinc-950"
-                        : "bg-[#E11D2E]/20 text-rose-300 border border-[#E11D2E]/40"
-                    }`}
-                  >
+                  <span className="text-[11px] font-medium text-zinc-500 shrink-0">
                     {round.bestOf}
                   </span>
                 )}
@@ -172,7 +159,6 @@ function HorizontalBracketTree({
             );
           })}
 
-          {/* Champion Column Header */}
           <div
             style={{
               position: "absolute",
@@ -180,12 +166,9 @@ function HorizontalBracketTree({
               top: 0,
               width: `${CHAMP_W}px`,
             }}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-400/10 px-3 py-1.5"
+            className="pb-2 border-b border-white/[0.08] text-xs font-semibold text-[#f5c451]"
           >
-            <Crown className="w-3.5 h-3.5 text-amber-300" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-              Champion
-            </span>
+            Champion
           </div>
 
           {/* Match Cards */}
@@ -194,7 +177,6 @@ function HorizontalBracketTree({
               const centerY = layout.centers[rIdx]?.[mIdx] ?? HEADER_H;
               const top = centerY - CARD_H / 2;
               const left = rIdx * COL_STEP;
-              const isFinal = rIdx === finalRoundIdx;
               const winA = match.winner === "A";
               const winB = match.winner === "B";
 
@@ -208,79 +190,53 @@ function HorizontalBracketTree({
                     width: `${CARD_W}px`,
                     height: `${CARD_H}px`,
                   }}
-                  className={`rounded-xl border overflow-hidden flex flex-col justify-between shadow-lg ${
-                    isFinal
-                      ? "border-amber-400/50 bg-[#151218] shadow-[0_0_24px_rgba(251,191,36,0.12)]"
-                      : match.status === "live"
-                        ? "border-[#E11D2E]/80 bg-[#141115] shadow-[0_0_20px_rgba(225,29,46,0.18)]"
-                        : "border-white/12 bg-[#111115]"
+                  className={`rounded-lg border overflow-hidden flex flex-col justify-center bg-[#11131a] transition ${
+                    match.status === "live"
+                      ? "border-rose-500/60"
+                      : "border-white/[0.08]"
                   }`}
                 >
-                  {/* Tiny Top Meta Strip */}
-                  <div className="flex items-center justify-between px-2.5 py-0.5 bg-black/40 border-b border-white/6 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      {match.status === "live" ? (
-                        <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E] animate-pulse" />
-                          <span className="text-rose-400">LIVE</span>
-                        </>
-                      ) : (
-                        <span>Match {mIdx + 1}</span>
-                      )}
-                    </span>
-                    <span>
-                      {match.schedule || match.bestOf || round.bestOf || ""}
-                    </span>
-                  </div>
-
-                  {/* Team A Row */}
+                  {/* Team A */}
                   <div
-                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-white/6 ${
+                    className={`flex-1 flex items-center justify-between gap-2 px-3 border-b border-white/[0.06] ${
                       winA
-                        ? "bg-emerald-500/12 text-white"
+                        ? "text-white font-semibold"
                         : winB
                           ? "text-zinc-500"
-                          : "text-zinc-200"
+                          : "text-zinc-300"
                     }`}
                   >
-                    <span className="text-xs font-semibold truncate flex items-center gap-1.5">
-                      {winA && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="text-xs truncate flex items-center gap-2">
+                      {match.status === "live" && mIdx >= 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
                       )}
                       {match.teamA || "TBD"}
                     </span>
                     <span
-                      className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded min-w-[24px] text-center ${
-                        winA
-                          ? "bg-emerald-500/25 text-emerald-300"
-                          : "bg-white/5 text-zinc-400"
+                      className={`font-mono text-xs min-w-[20px] text-right ${
+                        winA ? "text-[#f5c451] font-bold" : "text-zinc-500"
                       }`}
                     >
                       {match.scoreA ?? "-"}
                     </span>
                   </div>
 
-                  {/* Team B Row */}
+                  {/* Team B */}
                   <div
-                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 ${
+                    className={`flex-1 flex items-center justify-between gap-2 px-3 ${
                       winB
-                        ? "bg-emerald-500/12 text-white"
+                        ? "text-white font-semibold"
                         : winA
                           ? "text-zinc-500"
-                          : "text-zinc-200"
+                          : "text-zinc-300"
                     }`}
                   >
-                    <span className="text-xs font-semibold truncate flex items-center gap-1.5">
-                      {winB && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                      )}
+                    <span className="text-xs truncate">
                       {match.teamB || "TBD"}
                     </span>
                     <span
-                      className={`font-mono text-xs font-bold px-1.5 py-0.5 rounded min-w-[24px] text-center ${
-                        winB
-                          ? "bg-emerald-500/25 text-emerald-300"
-                          : "bg-white/5 text-zinc-400"
+                      className={`font-mono text-xs min-w-[20px] text-right ${
+                        winB ? "text-[#f5c451] font-bold" : "text-zinc-500"
                       }`}
                     >
                       {match.scoreB ?? "-"}
@@ -291,32 +247,28 @@ function HorizontalBracketTree({
             })
           )}
 
-          {/* Champion Trophy Card on Far Right */}
+          {/* Champion Card */}
           <div
             style={{
               position: "absolute",
               left: `${champX}px`,
-              top: `${finalCenterY - 54}px`,
+              top: `${finalCenterY - 46}px`,
               width: `${CHAMP_W}px`,
-              height: "108px",
+              height: "92px",
             }}
-            className={`rounded-2xl border p-4 flex flex-col items-center justify-center text-center gap-1.5 ${
+            className={`rounded-xl border px-4 flex flex-col justify-center gap-1 ${
               bracket.champion
-                ? "godlike-sponsor-bg border-amber-400/70 shadow-[0_0_32px_rgba(251,191,36,0.22)]"
-                : "border-dashed border-white/15 bg-zinc-900/60"
+                ? "border-[#f5c451]/50 bg-[#141310]"
+                : "border-white/[0.08] bg-[#11131a]"
             }`}
           >
-            <Trophy
-              className={`w-6 h-6 ${
-                bracket.champion ? "text-amber-300" : "text-zinc-600"
-              }`}
-            />
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300/90">
-              {bracket.champion ? "Juara 1" : "Grand Champion"}
-            </span>
-            <span className="font-display text-lg font-bold uppercase text-white leading-tight line-clamp-2">
-              {bracket.champion || "Menunggu Final"}
-            </span>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#f5c451]">
+              <Trophy className="w-3.5 h-3.5" />
+              <span>{bracket.champion ? "Winner" : "Grand Champion"}</span>
+            </div>
+            <div className="font-display text-base font-bold text-white truncate">
+              {bracket.champion || "TBD"}
+            </div>
           </div>
         </div>
       </div>
@@ -374,77 +326,86 @@ export function BracketPageClient({
     <SmoothScrollProvider>
       <div
         data-site-theme={siteTheme}
-        className="min-h-screen bg-[#0a0a0c] text-zinc-100"
+        className="min-h-screen bg-[#08090d] text-zinc-100"
       >
-        {/* Top Sticky Header */}
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0c]/92 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        {/* Minimal Team Liquid Navbar */}
+        <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-8">
+              <Link href="/" className="flex items-center gap-2.5 shrink-0">
+                {navbarLogo && (
+                  <img
+                    src={assetUrl(navbarLogo)}
+                    alt={data.branding.teamName}
+                    className="h-8 w-auto object-contain"
+                  />
+                )}
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+                  {data.branding.teamName}
+                </span>
+              </Link>
+
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+                <Link
+                  href="/"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Home
+                </Link>
+                <Link
+                  href="/tournaments"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Tournaments
+                </Link>
+                <Link href="/bracket" className="text-white">
+                  Bracket
+                </Link>
+                <Link
+                  href="/store"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  Store
+                </Link>
+              </nav>
+            </div>
+
             <Link
               href="/tournaments"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition"
+              className="rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-4 py-2 text-xs sm:text-sm font-semibold transition"
             >
-              <ArrowLeft className="w-4 h-4 text-[#E11D2E]" />
-              Kembali ke Tournament
-            </Link>
-
-            <Link href="/" className="hidden sm:flex items-center gap-2.5">
-              {navbarLogo && (
-                <img
-                  src={assetUrl(navbarLogo)}
-                  alt={data.branding.teamName}
-                  className="h-8 w-auto object-contain"
-                />
-              )}
-              <span className="font-display text-lg font-bold uppercase tracking-wide text-white">
-                {data.branding.teamName}
-              </span>
-            </Link>
-
-            <Link
-              href="/tournaments"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#E11D2E] hover:bg-red-600 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white transition whitespace-nowrap"
-            >
-              <Ticket className="w-3.5 h-3.5" />
-              Daftar
+              Daftar Tournament
             </Link>
           </div>
         </header>
 
-        {/* Partnership Crimson Wave Header */}
-        <section className="godlike-sponsor-bg relative overflow-hidden py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-          <div
-            className="godlike-sponsor-waves pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-rose-100/90">
-                <GitBranch className="w-3.5 h-3.5" />
-                Tournament Bracket Tree
-              </span>
-              <h1 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94] mt-1">
-                {active ? active.title : "BAGAN SELEKSI BO & FINAL"}
-              </h1>
-              <p className="text-xs sm:text-sm text-rose-100/85 mt-2 max-w-xl">
-                {active
-                  ? `${active.game} · ${active.format} · Prize Pool ${active.prizePool}`
-                  : "Alur seleksi tim dari babak penyisihan di kiri hingga 2 tim terbaik di Grand Final sebelah kanan."}
-              </p>
-            </div>
+        <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-20 space-y-8">
+          {/* Breadcrumb + Zoom */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <nav className="flex items-center gap-2 text-xs text-zinc-400">
+              <Link href="/" className="hover:text-white transition">
+                Home
+              </Link>
+              <span className="text-zinc-600">›</span>
+              <Link href="/tournaments" className="hover:text-white transition">
+                Tournaments
+              </Link>
+              <span className="text-zinc-600">›</span>
+              <span className="text-zinc-100 font-medium">Bracket</span>
+            </nav>
 
-            {/* Zoom Controls */}
-            <div className="inline-flex items-center gap-1 rounded-full bg-black/35 border border-white/20 p-1 self-start sm:self-end">
+            <div className="inline-flex items-center gap-1 rounded-lg bg-[#11131a] border border-white/[0.08] p-1">
               <button
                 type="button"
                 onClick={() =>
-                  setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))
+                  setZoom((z) => Math.max(0.65, +(z - 0.15).toFixed(2)))
                 }
-                className="p-1.5 rounded-full text-white hover:bg-white/15 transition cursor-pointer"
-                title="Perkecil"
+                className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
+                aria-label="Perkecil"
               >
-                <ZoomOut className="w-4 h-4" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2 text-xs font-mono font-semibold text-white min-w-[44px] text-center">
+              <span className="px-2 text-xs font-mono text-zinc-200 min-w-[44px] text-center">
                 {Math.round(zoom * 100)}%
               </span>
               <button
@@ -452,65 +413,55 @@ export function BracketPageClient({
                 onClick={() =>
                   setZoom((z) => Math.min(1.3, +(z + 0.15).toFixed(2)))
                 }
-                className="p-1.5 rounded-full text-white hover:bg-white/15 transition cursor-pointer"
-                title="Perbesar"
+                className="p-1.5 rounded text-zinc-300 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
+                aria-label="Perbesar"
               >
-                <ZoomIn className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-        </section>
 
-        <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-          {/* Tournament Selector (when multiple brackets exist) */}
-          {tournamentsWithBracket.length > 1 && (
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-              {tournamentsWithBracket.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSelectedId(t.id)}
-                  className={`rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
-                    t.id === active?.id
-                      ? "bg-[#E11D2E] text-white"
-                      : "bg-white/[0.04] border border-white/10 text-zinc-300 hover:bg-white/[0.08]"
-                  }`}
-                >
-                  {t.title} ({t.bracket?.size} Tim)
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Clean Editorial Page Heading */}
+          <div className="space-y-1.5 border-b border-white/[0.07] pb-6">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+              {active ? active.title : "Tournament Bracket"}
+            </h1>
+            <p className="text-sm text-zinc-400">
+              {active
+                ? `${active.game} · ${active.format} · Prize Pool ${active.prizePool}`
+                : "Alur eliminasi tim dari babak awal di sebelah kiri menuju Grand Final di sebelah kanan."}
+            </p>
 
-          {/* Bracket Tree Canvas */}
-          <div className="godlike-card p-4 sm:p-6">
+            {tournamentsWithBracket.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pt-4 no-scrollbar">
+                {tournamentsWithBracket.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSelectedId(t.id)}
+                    className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                      t.id === active?.id
+                        ? "bg-white text-zinc-950"
+                        : "bg-[#11131a] text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Frameless Bracket Tree Stage */}
+          <div className="pt-2">
             {active?.bracket ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/8 text-xs text-zinc-400">
-                  <span>
-                    Geser ke kanan/kiri untuk melihat seluruh babak hingga{" "}
-                    <strong className="text-amber-300">Grand Final</strong>.
-                  </span>
-                  <span className="font-semibold text-zinc-200">
-                    {active.bracket.size} Slot Tim
-                  </span>
-                </div>
-                <HorizontalBracketTree bracket={active.bracket} zoom={zoom} />
-              </>
+              <HorizontalBracketTree bracket={active.bracket} zoom={zoom} />
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/8">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                      Preview Contoh Bagan (8 Tim · BO1 / BO3 / BO5)
-                    </span>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Belum ada bracket aktif yang dipublikasikan. Admin dapat
-                      membuat &amp; mengisi bracket di{" "}
-                      <strong>Admin → Tournament &amp; Daftar → Bracket Tree</strong>.
-                    </p>
-                  </div>
-                </div>
+                <p className="text-xs text-zinc-500">
+                  Contoh tampilan bagan 8 tim — aktifkan bagan turnamen resmi
+                  melalui Admin → Tournament &amp; Daftar → Bracket Tree.
+                </p>
                 <HorizontalBracketTree
                   bracket={previewDemoBracket}
                   zoom={zoom}

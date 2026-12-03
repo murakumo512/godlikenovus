@@ -2,17 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Images,
-  PackageCheck,
-  Search,
-  ShoppingBag,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import { SiteData, StoreProduct } from "@/lib/types";
 import { assetUrl } from "@/lib/base-path";
-import { collectVisibleMediaList } from "@/lib/media";
 import {
   formatRupiah,
   getStoreBadgeClass,
@@ -74,83 +66,63 @@ export function StorePageClient({
     return true;
   });
 
-  const renderCard = (product: StoreProduct) => {
-    const productMedia = collectVisibleMediaList(
-      product.hiddenImages,
-      product.image,
-      product.images
-    );
-    return (
-      <Link
-        key={product.id}
-        href={`/store/${encodeURIComponent(product.id)}`}
-        className="godlike-card group overflow-hidden flex flex-col"
-      >
-        <div className="relative aspect-square bg-zinc-900/90 overflow-hidden">
-          <SmartMedia
-            src={product.image}
-            alt={product.name}
-            fit="contain-ambient"
-            className="w-full h-full"
-            imgClassName="group-hover:scale-105 transition duration-500"
-            showVideoBadge
-          />
-          {product.badge && (
-            <span
-              className={`absolute top-2.5 left-2.5 z-10 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStoreBadgeClass(
-                product.badge,
-                storeColoredBadges
-              )}`}
-            >
-              {product.badge}
-            </span>
-          )}
-          {productMedia.length > 1 && (
-            <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
-              <Images className="w-3 h-3" />
-              {productMedia.length}
-            </span>
-          )}
-        </div>
+  // Frameless Team Liquid Product Tile
+  const renderCard = (product: StoreProduct) => (
+    <Link
+      key={product.id}
+      href={`/store/${encodeURIComponent(product.id)}`}
+      className="group flex flex-col"
+    >
+      <div className="tl-media-tile aspect-square w-full">
+        <SmartMedia
+          src={product.image}
+          alt={product.name}
+          fit="contain-ambient"
+          className="w-full h-full"
+          imgClassName="group-hover:scale-[1.03] transition duration-500 ease-out"
+          showVideoBadge
+        />
+        {product.badge && (
+          <span
+            className={`absolute top-3 left-3 z-10 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${getStoreBadgeClass(
+              product.badge,
+              storeColoredBadges
+            )}`}
+          >
+            {product.badge}
+          </span>
+        )}
+      </div>
 
-        <div className="p-3.5 sm:p-4 border-t border-white/8 flex-1 flex flex-col justify-between gap-2.5">
-          <div>
-            <span className="block text-[11px] text-zinc-500">
-              {resolveStoreCategory(product)}
-            </span>
-            <h3 className="font-display text-base sm:text-xl font-bold uppercase text-white group-hover:text-[#E11D2E] transition leading-snug break-words mt-0.5">
-              {product.name}
-            </h3>
-          </div>
-
-          <div className="pt-2.5 border-t border-white/8 flex items-center justify-between gap-2">
-            <span className="font-display text-lg sm:text-xl font-bold text-white">
-              {formatRupiah(product.price)}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400 group-hover:text-white transition">
-              {product.inStock ? "Lihat Detail →" : "Habis"}
-            </span>
-          </div>
-        </div>
-      </Link>
-    );
-  };
+      <div className="pt-3.5 space-y-1">
+        <h3 className="font-display text-sm sm:text-base font-bold uppercase text-white group-hover:text-zinc-300 transition leading-snug break-words">
+          {product.name}
+        </h3>
+        <span className="block text-xs text-zinc-400">
+          {resolveStoreCategory(product)}
+        </span>
+        <span className="block text-sm font-semibold text-[#f5c451] pt-0.5">
+          {formatRupiah(product.price)}
+        </span>
+      </div>
+    </Link>
+  );
 
   return (
     <SmoothScrollProvider>
       <div
         data-site-theme={siteTheme}
-        className="min-h-screen bg-[#0a0a0c] text-zinc-100"
+        className="min-h-screen bg-[#08090d] text-zinc-100"
       >
-        {/* Top Announcement Strip (Team Liquid Store inspired) */}
-        <div className="godlike-sponsor-bg text-center py-2 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-50">
-          OFFICIAL MERCHANDISE · {data.branding.teamName} {data.branding.estYear}
+        {/* Subtle Top Announcement Bar (store.teamliquid.com style) */}
+        <div className="bg-[#0e1017] border-b border-white/[0.06] text-center py-2 px-4 text-xs font-medium text-zinc-300">
+          Official Merchandise · {data.branding.teamName}
         </div>
 
-        {/* Clean Storefront Navbar */}
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0c]/92 backdrop-blur-md">
+        {/* Minimal Storefront Navbar */}
+        <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-6 min-w-0">
+            <div className="flex items-center gap-8 min-w-0">
               <Link href="/store" className="flex items-center gap-2.5 shrink-0">
                 {navbarLogo && (
                   <img
@@ -159,19 +131,19 @@ export function StorePageClient({
                     className="h-8 w-auto object-contain"
                   />
                 )}
-                <span className="font-display text-lg sm:text-xl font-bold uppercase tracking-wide text-white whitespace-nowrap">
-                  GODLIKE <span className="text-[#E11D2E]">STORE</span>
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
+                  Godlike Store
                 </span>
               </Link>
 
-              <nav className="hidden md:flex items-center gap-5 overflow-x-auto no-scrollbar">
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setSelectedCat(ALL_KEY)}
-                  className={`text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  className={`transition cursor-pointer whitespace-nowrap ${
                     selectedCat === ALL_KEY
-                      ? "text-[#E11D2E]"
-                      : "text-zinc-300 hover:text-white"
+                      ? "text-white"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   All
@@ -181,10 +153,10 @@ export function StorePageClient({
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCat(cat)}
-                    className={`text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                    className={`transition cursor-pointer whitespace-nowrap ${
                       selectedCat === cat
-                        ? "text-[#E11D2E]"
-                        : "text-zinc-300 hover:text-white"
+                        ? "text-white"
+                        : "text-zinc-400 hover:text-white"
                     }`}
                   >
                     {cat}
@@ -192,7 +164,7 @@ export function StorePageClient({
                 ))}
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-zinc-400 hover:text-white transition whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition whitespace-nowrap"
                 >
                   {data.branding.teamName}
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -203,53 +175,51 @@ export function StorePageClient({
             <div className="flex items-center gap-2.5 shrink-0">
               <Link
                 href="/"
-                className="md:hidden text-xs font-semibold uppercase tracking-wider text-zinc-300 hover:text-white"
+                className="md:hidden text-xs font-medium text-zinc-400 hover:text-white"
               >
                 Home ↗
               </Link>
               <button
                 type="button"
                 onClick={() => setOrderStatusOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
+                className="rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs sm:text-sm font-medium text-zinc-100 transition cursor-pointer whitespace-nowrap"
               >
-                <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
                 Cek Order
               </button>
             </div>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10">
-          {/* Featured Drop Hero Banner (store.teamliquid.com inspired) */}
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+          {/* Featured Collection Hero (store.teamliquid.com style) */}
           {featuredProduct && selectedCat === ALL_KEY && !searchQuery && (
-            <section className="godlike-sponsor-bg relative overflow-hidden rounded-2xl p-6 sm:p-10 md:p-12 shadow-2xl">
+            <section className="godlike-sponsor-bg relative overflow-hidden rounded-2xl p-7 sm:p-12 md:p-14">
               <div
                 className="godlike-sponsor-waves pointer-events-none absolute inset-0"
                 aria-hidden="true"
               />
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                 <div className="md:col-span-7 space-y-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 border border-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose-100">
-                    <ShoppingBag className="w-3 h-3" />
-                    {featuredProduct.badge || "Featured Drop"}
+                  <span className="inline-block text-xs font-semibold text-rose-200">
+                    {featuredProduct.badge || "Featured Collection"}
                   </span>
-                  <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase text-white leading-[0.94]">
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.05]">
                     {featuredProduct.name}
                   </h1>
                   {featuredProduct.description && (
-                    <p className="text-xs sm:text-sm text-rose-100/85 max-w-lg leading-relaxed line-clamp-2">
+                    <p className="text-sm text-rose-100/85 max-w-lg leading-relaxed line-clamp-2">
                       {featuredProduct.description}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <div className="flex flex-wrap items-center gap-5 pt-2">
                     <Link
                       href={`/store/${encodeURIComponent(featuredProduct.id)}`}
-                      className="inline-flex items-center gap-2 rounded-lg bg-amber-400 hover:bg-amber-300 px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-zinc-950 transition shadow-lg"
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#f5c451] hover:bg-amber-300 px-6 py-3 text-sm font-semibold text-zinc-950 transition"
                     >
                       Shop Now
                       <ArrowRight className="w-4 h-4" />
                     </Link>
-                    <span className="font-display text-2xl sm:text-3xl font-bold text-white">
+                    <span className="font-display text-xl sm:text-2xl font-bold text-white">
                       {formatRupiah(featuredProduct.price)}
                     </span>
                   </div>
@@ -258,12 +228,12 @@ export function StorePageClient({
                 <div className="md:col-span-5 flex items-center justify-center">
                   <Link
                     href={`/store/${encodeURIComponent(featuredProduct.id)}`}
-                    className="w-full max-w-[300px] aspect-square rounded-xl bg-black/25 border border-white/15 p-4 flex items-center justify-center overflow-hidden hover:scale-[1.02] transition duration-300"
+                    className="w-full max-w-[300px] aspect-square flex items-center justify-center p-2 hover:scale-[1.03] transition duration-500"
                   >
                     <img
                       src={assetUrl(featuredProduct.image)}
                       alt={featuredProduct.name}
-                      className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.65)]"
+                      className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.55)]"
                     />
                   </Link>
                 </div>
@@ -271,71 +241,70 @@ export function StorePageClient({
             </section>
           )}
 
-          {/* Filter Pills + Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          {/* Category Pills + Search */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setSelectedCat(ALL_KEY)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
                   selectedCat === ALL_KEY
                     ? "bg-white text-zinc-950"
-                    : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]"
+                    : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
               >
-                All ({visibleStore.length})
+                All
               </button>
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCat(cat)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                  className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
                     selectedCat === cat
                       ? "bg-white text-zinc-950"
-                      : "bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]"
+                      : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
                   }`}
                 >
-                  {cat} ({categoryMap.get(cat)?.length || 0})
+                  {cat}
                 </button>
               ))}
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari merch..."
-                className="w-full rounded-lg border border-white/12 bg-zinc-900/80 pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                placeholder="Search products..."
+                className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
               />
             </div>
           </div>
 
-          {/* Product Catalog */}
+          {/* Product Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="godlike-card p-10 text-center text-sm text-zinc-400">
+            <div className="py-16 text-center text-sm text-zinc-400 border-t border-white/[0.06]">
               Produk tidak ditemukan.
             </div>
           ) : storeGroupByCategory &&
             selectedCat === ALL_KEY &&
             !searchQuery.trim() ? (
-            <div className="space-y-12">
+            <div className="space-y-14">
               {categories.map((cat) => {
                 const list = categoryMap.get(cat) || [];
                 return (
-                  <section key={cat} className="space-y-5">
-                    <div className="flex items-center justify-between border-b border-white/8 pb-2.5">
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white flex items-center gap-2.5">
-                        <span className="w-1.5 h-6 rounded-full bg-[#E11D2E]" />
+                  <section key={cat} className="space-y-6">
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
                         {cat}
                       </h2>
-                      <span className="text-xs font-medium text-zinc-400">
-                        {list.length} Produk
+                      <span className="text-xs text-zinc-500">
+                        {list.length} items
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
                       {list.map(renderCard)}
                     </div>
                   </section>
@@ -343,7 +312,7 @@ export function StorePageClient({
               })}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
               {filteredProducts.map(renderCard)}
             </div>
           )}

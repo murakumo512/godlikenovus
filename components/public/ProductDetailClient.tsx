@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   MessageCircle,
@@ -43,6 +44,7 @@ export function ProductDetailClient({
     null
   );
   const [orderStatusOpen, setOrderStatusOpen] = useState(false);
+  const [descOpen, setDescOpen] = useState(true);
 
   const smartHideNonApparel =
     data.branding.storeSmartHideNonApparel !== false;
@@ -145,85 +147,93 @@ export function ProductDetailClient({
     <SmoothScrollProvider>
       <div
         data-site-theme={siteTheme}
-        className="min-h-screen bg-[#0a0a0c] text-zinc-100"
+        className="min-h-screen bg-[#08090d] text-zinc-100"
       >
-        {/* Top Sticky Store Header */}
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0c]/92 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <Link
-              href="/store"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#E11D2E]" />
-              Kembali ke Store
-            </Link>
+        {/* Minimal Storefront Header */}
+        <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-8">
+              <Link href="/store" className="flex items-center gap-2.5 shrink-0">
+                {navbarLogo && (
+                  <img
+                    src={assetUrl(navbarLogo)}
+                    alt={data.branding.teamName}
+                    className="h-8 w-auto object-contain"
+                  />
+                )}
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+                  Godlike Store
+                </span>
+              </Link>
 
-            <Link href="/" className="hidden sm:flex items-center gap-2.5">
-              {navbarLogo && (
-                <img
-                  src={assetUrl(navbarLogo)}
-                  alt={data.branding.teamName}
-                  className="h-8 w-auto object-contain"
-                />
-              )}
-              <span className="font-display text-lg font-bold uppercase tracking-wide text-white">
-                GODLIKE <span className="text-[#E11D2E]">STORE</span>
-              </span>
-            </Link>
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+                <Link
+                  href="/store"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  All Products
+                </Link>
+                <Link
+                  href="/"
+                  className="text-zinc-400 hover:text-white transition"
+                >
+                  {data.branding.teamName}
+                </Link>
+              </nav>
+            </div>
 
             <button
               type="button"
               onClick={() => setOrderStatusOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#E11D2E]/70 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-100 hover:text-white transition cursor-pointer whitespace-nowrap"
+              className="rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs sm:text-sm font-medium text-zinc-100 transition cursor-pointer whitespace-nowrap"
             >
-              <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
               Cek Order
             </button>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-14">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-20 space-y-16">
           {/* Breadcrumb */}
           <nav className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
             <Link href="/" className="hover:text-white transition">
               Home
             </Link>
-            <span>›</span>
+            <span className="text-zinc-600">›</span>
             <Link href="/store" className="hover:text-white transition">
               Store
             </Link>
-            <span>›</span>
-            <span className="text-zinc-200 font-medium">{product.name}</span>
+            <span className="text-zinc-600">›</span>
+            <span className="text-zinc-100 font-medium">{product.name}</span>
           </nav>
 
-          {/* Team Liquid Product Detail 2-Column Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {/* Left: Vertical Thumbnail Rail + Uncropped Main Stage */}
+          {/* Team Liquid 2-Column Product Detail Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            {/* Left: Vertical Thumbnail Rail + Clean Studio Stage */}
             <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
               {mediaList.length > 1 && (
-                <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[560px] no-scrollbar shrink-0">
+                <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[560px] no-scrollbar shrink-0">
                   {mediaList.map((mUrl, idx) => (
                     <button
                       key={`${mUrl}-${idx}`}
                       type="button"
                       onClick={() => setActiveIdx(idx)}
-                      className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 bg-zinc-900 shrink-0 transition cursor-pointer ${
+                      className={`w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border bg-[#12151e] shrink-0 transition cursor-pointer ${
                         idx === activeIdx
-                          ? "border-[#E11D2E]"
-                          : "border-white/10 opacity-65 hover:opacity-100"
+                          ? "border-white"
+                          : "border-white/[0.06] opacity-60 hover:opacity-100"
                       }`}
                     >
                       <img
                         src={assetUrl(mUrl)}
                         alt={`${product.name} ${idx + 1}`}
-                        className="w-full h-full object-contain p-1"
+                        className="w-full h-full object-contain p-1.5"
                       />
                     </button>
                   ))}
                 </div>
               )}
 
-              <div className="relative flex-1 rounded-2xl border border-white/10 bg-zinc-950 overflow-hidden aspect-square sm:aspect-[4/4.2] flex items-center justify-center">
+              <div className="tl-media-tile flex-1 aspect-square sm:aspect-[4/4.3] flex items-center justify-center">
                 <div
                   onClick={() =>
                     setLightboxItem({
@@ -256,8 +266,8 @@ export function ProductDetailClient({
                           (i) => (i - 1 + mediaList.length) % mediaList.length
                         )
                       }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-black/70 hover:bg-[#E11D2E] border border-white/15 p-2 text-white transition cursor-pointer"
-                      aria-label="Foto sebelumnya"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-black/60 hover:bg-black/85 p-2 text-white transition cursor-pointer"
+                      aria-label="Sebelumnya"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -266,8 +276,8 @@ export function ProductDetailClient({
                       onClick={() =>
                         setActiveIdx((i) => (i + 1) % mediaList.length)
                       }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-black/70 hover:bg-[#E11D2E] border border-white/15 p-2 text-white transition cursor-pointer"
-                      aria-label="Foto berikutnya"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-black/60 hover:bg-black/85 p-2 text-white transition cursor-pointer"
+                      aria-label="Berikutnya"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -276,16 +286,16 @@ export function ProductDetailClient({
               </div>
             </div>
 
-            {/* Right: Product Info + Direct Order Form */}
+            {/* Right: Clean Frameless Editorial Product Info & Order Form */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-2 border-b border-white/10 pb-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="space-y-2.5 border-b border-white/[0.07] pb-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-medium text-zinc-400">
                     {resolveStoreCategory(product)}
                   </span>
                   {product.badge && (
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStoreBadgeClass(
+                      className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${getStoreBadgeClass(
                         product.badge,
                         storeColoredBadges
                       )}`}
@@ -295,98 +305,84 @@ export function ProductDetailClient({
                   )}
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase text-white leading-tight">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white leading-tight">
                   {product.name}
                 </h1>
 
-                <div className="font-display text-2xl sm:text-3xl font-bold text-[#E11D2E]">
+                <div className="font-display text-xl sm:text-2xl font-bold text-[#f5c451]">
                   {formatRupiah(product.price)}
                 </div>
-
-                {product.description && (
-                  <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed pt-1">
-                    {product.description}
-                  </p>
-                )}
               </div>
 
               {/* Order Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div
-                  className={
-                    showSizeField
-                      ? "grid grid-cols-1 sm:grid-cols-2 gap-4"
-                      : "grid grid-cols-1 gap-4"
-                  }
-                >
-                  {showSizeField && (
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                        {templates.storeSizeLabel || "Ukuran Baju"}
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {product.sizes.map((s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => setSize(s)}
-                            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition border cursor-pointer ${
-                              size === s
-                                ? "bg-[#E11D2E] border-[#E11D2E] text-white"
-                                : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600"
-                            }`}
-                          >
-                            {s}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {showSizeField && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      {templates.storeQtyLabel || "Jumlah (Qty)"}
+                    <label className="block text-sm font-medium text-zinc-200 mb-2">
+                      {templates.storeSizeLabel || "Size"}
                     </label>
-                    <div className="flex items-center rounded-lg border border-zinc-800 bg-zinc-900/90 overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setQtyText(String(Math.max(1, parsedQty - 1)))
-                        }
-                        className="px-3.5 py-2 text-sm font-bold text-zinc-300 hover:bg-zinc-800 hover:text-white cursor-pointer"
-                      >
-                        −
-                      </button>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        required
-                        value={qtyText}
-                        onChange={(e) =>
-                          setQtyText(e.target.value.replace(/[^0-9]/g, ""))
-                        }
-                        onBlur={() => {
-                          if (!qtyText || parseInt(qtyText, 10) < 1)
-                            setQtyText("1");
-                        }}
-                        className="w-full bg-transparent px-2 py-2 text-center text-sm font-semibold text-white focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setQtyText(String(parsedQty + 1))}
-                        className="px-3.5 py-2 text-sm font-bold text-zinc-300 hover:bg-zinc-800 hover:text-white cursor-pointer"
-                      >
-                        +
-                      </button>
+                    <div className="flex flex-wrap gap-2">
+                      {product.sizes.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setSize(s)}
+                          className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                            size === s
+                              ? "bg-white text-zinc-950"
+                              : "bg-[#11131a] border border-white/[0.08] text-zinc-300 hover:border-white/25 hover:text-white"
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
                     </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-zinc-200 mb-2">
+                    {templates.storeQtyLabel || "Jumlah"}
+                  </label>
+                  <div className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#11131a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQtyText(String(Math.max(1, parsedQty - 1)))
+                      }
+                      className="px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05] hover:text-white cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      required
+                      value={qtyText}
+                      onChange={(e) =>
+                        setQtyText(e.target.value.replace(/[^0-9]/g, ""))
+                      }
+                      onBlur={() => {
+                        if (!qtyText || parseInt(qtyText, 10) < 1)
+                          setQtyText("1");
+                      }}
+                      className="w-14 bg-transparent py-2.5 text-center text-sm font-semibold text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setQtyText(String(parsedQty + 1))}
+                      className="px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05] hover:text-white cursor-pointer"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                      {templates.storeNameLabel || "Nama Lengkap *"}
+                    <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                      Nama Lengkap
                     </label>
                     <input
                       type="text"
@@ -396,12 +392,12 @@ export function ProductDetailClient({
                       placeholder={
                         templates.storeNamePlaceholder || "Contoh: Budi Santoso"
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                      {templates.storePhoneLabel || "No. WhatsApp *"}
+                    <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                      Nomor WhatsApp
                     </label>
                     <input
                       type="tel"
@@ -411,14 +407,14 @@ export function ProductDetailClient({
                       placeholder={
                         templates.storePhonePlaceholder || "0812xxxxxxxx"
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                    {templates.storeAddressLabel || "Alamat Pengiriman *"}
+                  <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                    Alamat Pengiriman
                   </label>
                   <textarea
                     required
@@ -429,14 +425,14 @@ export function ProductDetailClient({
                       templates.storeAddressPlaceholder ||
                       "Alamat lengkap, kecamatan, kota, kode pos"
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                    className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
                   />
                 </div>
 
                 {showNotesField && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                      {templates.storeNotesLabel || "Catatan (Opsional)"}
+                    <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                      Catatan (Opsional)
                     </label>
                     <input
                       type="text"
@@ -446,15 +442,13 @@ export function ProductDetailClient({
                         templates.storeNotesPlaceholder ||
                         "Custom IGN di punggung / catatan kurir"
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                      className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
                     />
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-xl bg-zinc-900/80 border border-zinc-800 px-4 py-3">
-                  <span className="text-xs uppercase tracking-wider text-zinc-400">
-                    {templates.storeTotalLabel || "Total Estimasi"}
-                  </span>
+                <div className="flex items-center justify-between py-3 border-y border-white/[0.07]">
+                  <span className="text-sm text-zinc-400">Total Estimasi</span>
                   <span className="font-display text-xl font-bold text-white">
                     {formatRupiah(totalPrice)}
                   </span>
@@ -463,77 +457,109 @@ export function ProductDetailClient({
                 <button
                   type="submit"
                   disabled={!product.inStock || submitting}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 disabled:bg-zinc-800 disabled:text-zinc-500 py-3.5 text-sm font-semibold uppercase tracking-wider text-white transition cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-500 py-3.5 text-sm font-semibold transition cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {submitting
                     ? "Memproses Pesanan..."
                     : product.inStock
-                      ? templates.storeSubmitButtonText ||
-                        "Kirim Pesanan ke WhatsApp"
+                      ? "Pesan via WhatsApp"
                       : "Stok Habis"}
                 </button>
               </form>
 
-              {/* Trust Badges (Team Liquid Product Page inspired) */}
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-center">
-                <div className="rounded-lg bg-white/[0.02] border border-white/8 p-2.5 flex flex-col items-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-[#E11D2E]" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
+              {/* Minimal Team Liquid Trust Row */}
+              <div className="grid grid-cols-3 gap-3 py-4 border-y border-white/[0.07] text-center">
+                <div className="flex flex-col items-center gap-1.5">
+                  <ShieldCheck className="w-5 h-5 text-zinc-400" />
+                  <span className="text-[11px] font-medium text-zinc-400">
                     Official Merch
                   </span>
                 </div>
-                <div className="rounded-lg bg-white/[0.02] border border-white/8 p-2.5 flex flex-col items-center gap-1">
-                  <Truck className="w-4 h-4 text-[#E11D2E]" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
-                    Kirim Seluruh ID
+                <div className="flex flex-col items-center gap-1.5">
+                  <Truck className="w-5 h-5 text-zinc-400" />
+                  <span className="text-[11px] font-medium text-zinc-400">
+                    Pengiriman Aman
                   </span>
                 </div>
-                <div className="rounded-lg bg-white/[0.02] border border-white/8 p-2.5 flex flex-col items-center gap-1">
-                  <PackageCheck className="w-4 h-4 text-[#E11D2E]" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
-                    Track Order
+                <div className="flex flex-col items-center gap-1.5">
+                  <PackageCheck className="w-5 h-5 text-zinc-400" />
+                  <span className="text-[11px] font-medium text-zinc-400">
+                    Lacak Status
                   </span>
                 </div>
               </div>
+
+              {/* Team Liquid Collapsible Description Accordion */}
+              {product.description && (
+                <div className="border-b border-white/[0.07]">
+                  <button
+                    type="button"
+                    onClick={() => setDescOpen((v) => !v)}
+                    className="w-full py-3.5 flex items-center justify-between text-sm font-semibold text-white cursor-pointer"
+                  >
+                    <span>Description</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${
+                        descOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {descOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-4 text-sm text-zinc-400 leading-relaxed whitespace-pre-line">
+                          {product.description}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Related Products */}
           {otherProducts.length > 0 && (
-            <section className="space-y-5 pt-6 border-t border-white/10">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white">
-                  Produk Lainnya
+            <section className="space-y-6 pt-8 border-t border-white/[0.07]">
+              <div className="flex items-baseline justify-between">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  You May Also Like
                 </h2>
                 <Link
                   href="/store"
-                  className="text-xs sm:text-sm font-semibold text-amber-300 hover:text-amber-200 transition"
+                  className="text-sm font-semibold text-[#f5c451] hover:text-amber-300 transition"
                 >
                   Lihat Semua →
                 </Link>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
                 {otherProducts.map((p) => (
                   <Link
                     key={p.id}
                     href={`/store/${encodeURIComponent(p.id)}`}
-                    className="godlike-card group overflow-hidden flex flex-col"
+                    className="group flex flex-col"
                   >
-                    <div className="relative aspect-square bg-zinc-900 overflow-hidden">
+                    <div className="tl-media-tile aspect-square w-full">
                       <SmartMedia
                         src={p.image}
                         alt={p.name}
                         fit="contain-ambient"
                         className="w-full h-full"
-                        imgClassName="group-hover:scale-105 transition duration-500"
+                        imgClassName="group-hover:scale-[1.03] transition duration-500"
                       />
                     </div>
-                    <div className="p-3 border-t border-white/8">
-                      <h3 className="font-display text-sm sm:text-base font-bold uppercase text-white group-hover:text-[#E11D2E] transition leading-snug break-words">
+                    <div className="pt-3 space-y-0.5">
+                      <h3 className="font-display text-sm sm:text-base font-bold uppercase text-white group-hover:text-zinc-300 transition leading-snug break-words">
                         {p.name}
                       </h3>
-                      <span className="block font-display text-sm sm:text-base font-bold text-zinc-300 mt-1">
+                      <span className="block text-sm font-semibold text-[#f5c451]">
                         {formatRupiah(p.price)}
                       </span>
                     </div>

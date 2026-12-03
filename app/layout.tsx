@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Inter, Barlow_Condensed } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const barlow = Barlow_Condensed({
-  variable: "--font-barlow",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -31,9 +31,9 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${inter.variable} ${barlow.variable} antialiased`}
+      className={`${inter.variable} ${spaceGrotesk.variable} antialiased`}
     >
-      <body className="min-h-screen bg-[#0a0a0c] text-zinc-100 font-sans selection:bg-[#E11D2E] selection:text-white">
+      <body className="min-h-screen bg-[#08090d] text-zinc-100 font-sans selection:bg-[#E11D2E] selection:text-white">
         {children}
       </body>
     </html>
