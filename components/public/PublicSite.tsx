@@ -475,7 +475,9 @@ function PublicSiteInner({ data }: { data: SiteData }) {
               <div className="relative z-10">
                 <HeroHighlightCarousel
                   data={data}
-                  onOpenScrim={() => setScrimModalOpen(true)}
+                  onOpenScrim={() => {
+                    window.location.href = "/status?tab=scrim";
+                  }}
                 />
               </div>
             ) : (
@@ -661,24 +663,28 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         </div>
                       )}
 
-                      <div className="pt-2">
-                        <button
-                          type="button"
-                          onClick={() => setScrimModalOpen(true)}
-                          className="inline-flex items-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3.5 text-sm font-semibold transition cursor-pointer"
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <Link
+                          href="/status?tab=scrim"
+                          className="inline-flex items-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3.5 text-sm font-semibold transition"
                         >
                           {hs.scrimButtonText || "Ajukan Scrim Request"}
                           <ArrowRight className="w-4 h-4" />
-                        </button>
+                        </Link>
+                        <Link
+                          href="/status?tab=scrim#history"
+                          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.10] text-zinc-200 hover:text-white px-5 py-3.5 text-sm font-semibold transition"
+                        >
+                          Lihat Riwayat Scrim
+                        </Link>
                       </div>
                     </div>
 
                     <div className="md:col-span-5 flex items-center justify-center">
-                      <button
-                        type="button"
-                        onClick={() => setScrimModalOpen(true)}
+                      <Link
+                        href="/status?tab=scrim"
                         title={hs.scrimButtonText || "Ajukan Scrim Request"}
-                        className="group relative flex items-center justify-center w-48 h-48 sm:w-56 sm:h-56 rounded-2xl bg-[#12151e] p-6 transition cursor-pointer"
+                        className="group relative flex items-center justify-center w-48 h-48 sm:w-56 sm:h-56 rounded-2xl bg-[#12151e] p-6 transition"
                       >
                         <img
                           src={assetUrl(hs.scrimImage || "/images/scrim-swords.svg")}
@@ -687,7 +693,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                           decoding="async"
                           className="w-full h-full object-contain group-hover:scale-105 transition duration-500"
                         />
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -1021,14 +1027,13 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                       </p>
                     )}
                     {!cekStatusInNavbar && (
-                      <button
-                        type="button"
-                        onClick={() => openStatusTracker("all")}
-                        className="inline-flex items-center gap-1.5 self-start sm:self-end rounded border border-white/20 hover:border-[#E11D2E] bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition cursor-pointer"
+                      <Link
+                        href="/status?tab=order"
+                        className="inline-flex items-center gap-1.5 self-start sm:self-end rounded border border-white/20 hover:border-[#E11D2E] bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-200 hover:text-white transition"
                       >
                         <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E]" />
                         Cek Status Pesanan
-                      </button>
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -1723,27 +1728,27 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 {cekStatusDropdownOpen && (
                   <div className="absolute right-0 top-full pt-2 w-48 z-50">
                     <div className="rounded-xl border border-white/[0.08] bg-[#11131a] shadow-2xl p-1.5 flex flex-col gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => openStatusTracker("scrim")}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
+                      <Link
+                        href="/status?tab=scrim"
+                        onClick={() => setCekStatusDropdownOpen(false)}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition"
                       >
-                        Scrim Request
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openStatusTracker("order")}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
+                        Scrim Request &amp; History
+                      </Link>
+                      <Link
+                        href="/status?tab=order"
+                        onClick={() => setCekStatusDropdownOpen(false)}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition"
                       >
                         Status Pre Order
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openStatusTracker("tournament")}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
+                      </Link>
+                      <Link
+                        href="/status?tab=tournament"
+                        onClick={() => setCekStatusDropdownOpen(false)}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/[0.06] hover:text-white transition"
                       >
                         Status Tournament
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -1807,30 +1812,30 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                 </button>
                 {mobileCekStatusOpen && (
                   <div className="mt-1 pl-4 flex flex-col gap-1 border-l border-white/10 ml-2">
-                    <button
-                      type="button"
-                      onClick={() => openStatusTracker("scrim")}
-                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                    <Link
+                      href="/status?tab=scrim"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E]"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
-                      Scrim Request
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openStatusTracker("order")}
-                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                      Scrim Request &amp; History
+                    </Link>
+                    <Link
+                      href="/status?tab=order"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E]"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
                       Status Pre Order
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openStatusTracker("tournament")}
-                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                    </Link>
+                    <Link
+                      href="/status?tab=tournament"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E]"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
                       Status Tournament
-                    </button>
+                    </Link>
                   </div>
                 )}
               </div>

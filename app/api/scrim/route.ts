@@ -36,6 +36,25 @@ export async function GET(request: Request) {
     return res;
   }
 
+  const isPublicHistory = searchParams.get("public") === "1";
+  if (isPublicHistory) {
+    const all = await listScrimRequests();
+    return NextResponse.json({
+      scrims: all.map((s) => ({
+        id: s.id,
+        scrimCode: s.scrimCode,
+        teamName: s.teamName,
+        gameName: s.gameName,
+        preferredDate: s.preferredDate,
+        preferredTime: s.preferredTime,
+        format: s.format,
+        status: s.status,
+        adminNote: s.adminNote || "",
+        createdAt: s.createdAt,
+      })),
+    });
+  }
+
   const q = searchParams.get("q") || "";
   if (!q.trim()) {
     return NextResponse.json({ scrims: [] });
