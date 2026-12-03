@@ -8,14 +8,21 @@ import {
   Check,
   Copy,
   GitBranch,
+  ImagePlus,
+  Loader2,
   MapPin,
   MessageCircle,
   PackageCheck,
   Shield,
+  Trash2,
   Trophy,
   Users,
 } from "lucide-react";
-import { SiteData, TournamentItem } from "@/lib/types";
+import {
+  SiteData,
+  TournamentItem,
+  TournamentProofRequirement,
+} from "@/lib/types";
 import { assetUrl, BASE_PATH } from "@/lib/base-path";
 import { trackAnalytics } from "@/lib/analytics-client";
 import {
@@ -25,6 +32,40 @@ import {
 } from "./MediaDisplay";
 import { OrderStatusModal } from "./OrderStatusModal";
 import { SmoothScrollProvider } from "./SmoothScroll";
+
+const DEFAULT_SOLO_ROLES = [
+  "MIDLANE",
+  "JUNGLE",
+  "CLASHLANE",
+  "ROAM",
+  "FARMLANE",
+];
+
+const DEFAULT_SOLO_AGREEMENTS = [
+  "SAYA SIAP DI KICK DARI GRUP GODLIKE JIKA SAYA NINJA",
+  "SAYA SIAP DI KICK JIKA SAYA DRAMA",
+];
+
+const DEFAULT_SOLO_PROOFS: TournamentProofRequirement[] = [
+  {
+    id: "ss-guild",
+    label: "SS KALIAN SUDAH JOIN GUILD IN GAME GODLIKE",
+    helper: "KODE GUILD IN GAME : 184913",
+    required: true,
+  },
+  {
+    id: "ss-tiktok-jma",
+    label: "SS FOLLOW TIKTOK JMA",
+    helper: "Upload 1 screenshot bukti follow TikTok JMA (maks. 10 MB)",
+    required: true,
+  },
+  {
+    id: "ss-tiktok-godlike",
+    label: "SS FOLLOW TIKTOK GODLIKENOVUS",
+    helper: "Upload 1 screenshot bukti follow TikTok Godlikenovus (maks. 10 MB)",
+    required: true,
+  },
+];
 
 const STATUS_META: Record<
   TournamentItem["status"],
@@ -73,27 +114,57 @@ export function TournamentsPageClient({
   );
   const [statusModalOpen, setStatusModalOpen] = useState(false);
 
-  // Form state
+  // Shared / Team form state
   const [teamName, setTeamName] = useState("");
   const [captainName, setCaptainName] = useState("");
   const [captainPhone, setCaptainPhone] = useState("");
   const [members, setMembers] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Solo Player form state (matching GCL Season 10 Google Form)
+  const [nickname, setNickname] = useState("");
+  const [uid, setUid] = useState("");
+  const [role1, setRole1] = useState("");
+  const [role2, setRole2] = useState("");
+  const [agreedMap, setAgreedMap] = useState<Record<number, boolean>>({});
+  const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
+  const [uploadingProofId, setUploadingProofId] = useState<string | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [submittedReg, setSubmittedReg] = useState<{
     regCode: string;
+    isSolo: boolean;
     teamName: string;
     captainName: string;
     captainPhone: string;
+    nickname?: string;
+    uid?: string;
+    role1?: string;
+    role2?: string;
     members: string;
     notes: string;
+    proofCount: number;
     tournament: TournamentItem;
   } | null>(null);
 
   const active =
     tournaments.find((t) => t.id === selectedId) || tournaments[0] || null;
+  const isSoloMode = active?.registrationType === "solo";
+
+  const rolesList =
+    active?.roles && active.roles.length > 0
+      ? active.roles
+      : DEFAULT_SOLO_ROLES;
+  const agreementsList =
+    active?.agreements && active.agreements.length > 0
+      ? active.agreements
+      : DEFAULT_SOLO_AGREEMENTS;
+  const proofRequirements =
+    active?.proofUploads && active.proofUploads.length > 0
+      ? active.proofUploads
+      : DEFAULT_SOLO_PROOFS;
 
   useEffect(() => {
     fetch(`${BASE_PATH}/api/tournaments?counts=1`)
@@ -103,6 +174,22 @@ export function TournamentsPageClient({
       })
       .catch(() => {});
   }, []);
+
+  const resetForm = () => {
+    setSubmittedReg(null);
+    setErrorMsg("");
+    setTeamName("");
+    setCaptainName("");
+    setCaptainPhone("");
+    setMembers("");
+    setNotes("");
+    setNickname("");
+    setUid("");
+    setRole1("");
+    setRole2("");
+    setAgreedMap({});
+    setProofUrls({});
+  };
 
   const navbarLogo = data.branding.navbarLogo || data.branding.logoWhite;
   const siteTheme = data.branding.siteTheme || "dark-crimson";
@@ -115,12 +202,63 @@ export function TournamentsPageClient({
     registeredCount >= (active?.maxSlots || 0);
   const canRegister = active?.status === "open" && !isFull;
 
+  const handleUploadProof = async (proofId: string, file: File) => {
+    setUploadingProofId(proofId);
+    setErrorMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${BASE_PATH}/api/tournaments/upload`, {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setErrorMsg(json.error || "Gagal mengunggah screenshot.");
+        return;
+      }
+      setProofUrls((prev) => ({ ...prev, [proofId]: json.url! }));
+    } catch {
+      setErrorMsg("Gagal mengunggah screenshot. Periksa koneksi internet.");
+    } finally {
+      setUploadingProofId(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!active) return;
-    setSubmitting(true);
     setErrorMsg("");
+
+    if (isSoloMode) {
+      if (!role1 || !role2) {
+        setErrorMsg("Silakan pilih Role 1 dan Role 2 terlebih dahulu.");
+        return;
+      }
+      for (let i = 0; i < agreementsList.length; i++) {
+        if (!agreedMap[i]) {
+          setErrorMsg(
+            "Kamu wajib menyetujui (pilih YA) seluruh pernyataan komitmen di atas."
+          );
+          return;
+        }
+      }
+      for (const req of proofRequirements) {
+        if (req.required !== false && !proofUrls[req.id]) {
+          setErrorMsg(`Wajib upload bukti: ${req.label}`);
+          return;
+        }
+      }
+    }
+
+    setSubmitting(true);
     try {
+      const proofsPayload = isSoloMode
+        ? proofRequirements
+            .filter((r) => Boolean(proofUrls[r.id]))
+            .map((r) => ({ label: r.label, url: proofUrls[r.id] }))
+        : undefined;
+
       const res = await fetch(`${BASE_PATH}/api/tournaments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -128,10 +266,19 @@ export function TournamentsPageClient({
           tournamentId: active.id,
           tournamentTitle: active.title,
           game: active.game,
-          teamName,
+          registrationType: isSoloMode ? "solo" : "team",
+          teamName: isSoloMode ? nickname || captainName : teamName,
           captainName,
           captainPhone,
-          members: members || "-",
+          nickname: isSoloMode ? nickname : undefined,
+          uid: isSoloMode ? uid : undefined,
+          role1: isSoloMode ? role1 : undefined,
+          role2: isSoloMode ? role2 : undefined,
+          agreementsAccepted: isSoloMode ? agreementsList : undefined,
+          proofs: proofsPayload,
+          members: isSoloMode
+            ? `Nickname: ${nickname} | UID: ${uid} | Role 1: ${role1} | Role 2: ${role2}`
+            : members || "-",
           notes: notes || "-",
         }),
       });
@@ -145,11 +292,17 @@ export function TournamentsPageClient({
       }
       setSubmittedReg({
         regCode: json.registration.regCode,
-        teamName,
+        isSolo: isSoloMode,
+        teamName: isSoloMode ? nickname || captainName : teamName,
         captainName,
         captainPhone,
+        nickname,
+        uid,
+        role1,
+        role2,
         members: members || "-",
         notes: notes || "-",
+        proofCount: proofsPayload?.length || 0,
         tournament: active,
       });
       setCounts((prev) => ({
@@ -174,21 +327,41 @@ export function TournamentsPageClient({
     const rawWa = submittedReg.tournament.whatsappContact || fallbackWa || "";
     const cleanNumber = rawWa.replace(/[^0-9]/g, "");
     if (!cleanNumber) return;
-    const lines = [
-      "*PENDAFTARAN TOURNAMENT GODLIKE NOVUS*",
-      "==============================",
-      `Kode Pendaftaran: *${submittedReg.regCode}*`,
-      `Tournament: ${submittedReg.tournament.title}`,
-      `Game: ${submittedReg.tournament.game}`,
-      "------------------------------",
-      `Nama Tim: ${submittedReg.teamName}`,
-      `Kapten / PIC: ${submittedReg.captainName}`,
-      `No. WhatsApp: ${submittedReg.captainPhone}`,
-      `Daftar Roster / IGN:\n${submittedReg.members}`,
-      `Catatan: ${submittedReg.notes}`,
-      "==============================",
-      "Mohon konfirmasi pendaftaran tim kami. Terima kasih!",
-    ];
+
+    const lines = submittedReg.isSolo
+      ? [
+          "*PENDAFTARAN SOLO TOURNAMENT GODLIKE NOVUS*",
+          "==============================",
+          `Kode Pendaftaran: *${submittedReg.regCode}*`,
+          `Event: ${submittedReg.tournament.title}`,
+          `Game: ${submittedReg.tournament.game}`,
+          "------------------------------",
+          `Nama Player: ${submittedReg.captainName}`,
+          `Nickname: ${submittedReg.nickname || "-"}`,
+          `No UID: ${submittedReg.uid || "-"}`,
+          `No. WA Aktif: ${submittedReg.captainPhone}`,
+          `Role 1: ${submittedReg.role1 || "-"}`,
+          `Role 2: ${submittedReg.role2 || "-"}`,
+          `Bukti SS Terupload: ${submittedReg.proofCount} file`,
+          "==============================",
+          "Mohon verifikasi pendaftaran saya. Terima kasih!",
+        ]
+      : [
+          "*PENDAFTARAN TOURNAMENT GODLIKE NOVUS*",
+          "==============================",
+          `Kode Pendaftaran: *${submittedReg.regCode}*`,
+          `Tournament: ${submittedReg.tournament.title}`,
+          `Game: ${submittedReg.tournament.game}`,
+          "------------------------------",
+          `Nama Tim: ${submittedReg.teamName}`,
+          `Kapten / PIC: ${submittedReg.captainName}`,
+          `No. WhatsApp: ${submittedReg.captainPhone}`,
+          `Daftar Roster / IGN:\n${submittedReg.members}`,
+          `Catatan: ${submittedReg.notes}`,
+          "==============================",
+          "Mohon konfirmasi pendaftaran tim kami. Terima kasih!",
+        ];
+
     window.open(
       `https://wa.me/${cleanNumber}?text=${encodeURIComponent(
         lines.join("\n")
@@ -260,7 +433,7 @@ export function TournamentsPageClient({
           />
           <div className="relative z-10 max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-rose-100/90">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-rose-100/90">
                 <Trophy className="w-3.5 h-3.5" />
                 {data.homeSections.tournamentsBadge || "Official Arena"}
               </span>
@@ -269,10 +442,10 @@ export function TournamentsPageClient({
               </h1>
               <p className="text-xs sm:text-sm text-rose-100/85 mt-2 max-w-xl leading-relaxed">
                 {data.homeSections.tournamentsSubtitle ||
-                  "Pilih tournament yang sedang dibuka, lengkapi data tim, dan dapatkan kode pendaftaran untuk melacak status tim kamu."}
+                  "Pilih tournament yang sedang dibuka, lengkapi data pendaftaran, dan dapatkan kode untuk melacak status kamu."}
               </p>
             </div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-rose-100/90 bg-black/25 border border-white/15 rounded-full px-4 py-2 self-start sm:self-end">
+            <div className="text-xs font-semibold uppercase text-rose-100/90 bg-black/25 border border-white/15 rounded-full px-4 py-2 self-start sm:self-end">
               {tournaments.length} Event Aktif
             </div>
           </div>
@@ -291,17 +464,17 @@ export function TournamentsPageClient({
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 px-5 py-2.5 text-xs font-semibold uppercase text-white transition"
               >
                 Kembali ke Beranda
               </Link>
             </div>
           ) : (
             <>
-              {/* Tournament Selector Tabs (when > 1 active tournament) */}
+              {/* Tournament Selector Tabs */}
               {tournaments.length > 1 && (
                 <div className="space-y-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-xs font-semibold text-zinc-400">
                     Pilih Tournament:
                   </span>
                   <div className="flex items-stretch gap-3 overflow-x-auto pb-2 no-scrollbar">
@@ -314,21 +487,20 @@ export function TournamentsPageClient({
                           type="button"
                           onClick={() => {
                             setSelectedId(t.id);
-                            setSubmittedReg(null);
-                            setErrorMsg("");
+                            resetForm();
                           }}
-                          className={`shrink-0 text-left rounded-xl border px-4 py-3 transition cursor-pointer min-w-[220px] max-w-[280px] ${
+                          className={`shrink-0 text-left rounded-xl border px-4 py-3 transition cursor-pointer min-w-[230px] max-w-[290px] ${
                             isSel
                               ? "border-[#E11D2E] bg-[#E11D2E]/12"
                               : "border-white/10 bg-zinc-900/70 hover:border-white/25"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 truncate">
+                            <span className="text-[11px] font-bold uppercase text-rose-400 truncate">
                               {t.game}
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${meta.badgeCls}`}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${meta.badgeCls}`}
                             >
                               {meta.label}
                             </span>
@@ -336,7 +508,7 @@ export function TournamentsPageClient({
                           <div className="font-display text-base font-bold uppercase text-white mt-1 leading-snug line-clamp-2">
                             {t.title}
                           </div>
-                          <div className="text-[11px] text-amber-300 font-semibold mt-1">
+                          <div className="text-xs text-amber-300 font-semibold mt-1">
                             {t.prizePool}
                           </div>
                         </button>
@@ -346,11 +518,11 @@ export function TournamentsPageClient({
                 </div>
               )}
 
-              {/* Active Tournament: Left = Info & Poster, Right = Standalone Registration Form */}
+              {/* Active Tournament: Left = Info & Poster, Right = Registration Form */}
               {active && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
                   {/* Left: Tournament Details */}
-                  <div className="lg:col-span-6 space-y-5">
+                  <div className="lg:col-span-5 space-y-5">
                     <div className="godlike-card overflow-hidden">
                       <div
                         onClick={() => {
@@ -389,7 +561,7 @@ export function TournamentsPageClient({
                             ) : (
                               <Trophy className="w-16 h-16 text-white drop-shadow-xl" />
                             )}
-                            <span className="rounded-full bg-black/45 border border-white/20 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-rose-100">
+                            <span className="rounded-full bg-black/45 border border-white/20 px-3.5 py-1 text-xs font-bold uppercase text-rose-100">
                               {active.game}
                             </span>
                           </div>
@@ -399,7 +571,7 @@ export function TournamentsPageClient({
                       <div className="p-5 sm:p-6 space-y-5">
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#E11D2E]">
+                            <span className="text-xs font-bold uppercase text-[#E11D2E]">
                               {active.game}
                             </span>
                             {active.format && (
@@ -408,14 +580,14 @@ export function TournamentsPageClient({
                               </span>
                             )}
                           </div>
-                          <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase text-white leading-tight">
+                          <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white leading-tight">
                             {active.title}
                           </h2>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
                           <div className="rounded-xl border border-white/10 bg-zinc-900/70 p-3.5">
-                            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+                            <span className="block text-[11px] text-zinc-400">
                               Prize Pool
                             </span>
                             <span className="block text-base sm:text-lg font-bold text-amber-300 mt-0.5">
@@ -423,8 +595,8 @@ export function TournamentsPageClient({
                             </span>
                           </div>
                           <div className="rounded-xl border border-white/10 bg-zinc-900/70 p-3.5">
-                            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
-                              Biaya Pendaftaran
+                            <span className="block text-[11px] text-zinc-400">
+                              Biaya Daftar
                             </span>
                             <span className="block text-base sm:text-lg font-bold text-white mt-0.5">
                               {active.entryFee || "GRATIS"}
@@ -449,8 +621,8 @@ export function TournamentsPageClient({
                             <div className="flex items-center gap-2.5">
                               <Users className="w-4 h-4 text-[#E11D2E] shrink-0" />
                               <span>
-                                {registeredCount} / {active.maxSlots} Tim
-                                Terdaftar
+                                {registeredCount} / {active.maxSlots}{" "}
+                                {isSoloMode ? "Player" : "Tim"} Terdaftar
                               </span>
                             </div>
                           )}
@@ -458,8 +630,8 @@ export function TournamentsPageClient({
 
                         {active.description && (
                           <div className="pt-3 border-t border-white/10 space-y-1.5">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                              Tentang Tournament
+                            <h3 className="text-xs font-semibold text-zinc-400">
+                              Informasi Event
                             </h3>
                             <LinkifiedText
                               text={active.description}
@@ -470,7 +642,7 @@ export function TournamentsPageClient({
 
                         {active.rules && (
                           <div className="rounded-xl border border-white/10 bg-zinc-900/60 p-4 space-y-1.5">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E11D2E] flex items-center gap-1.5">
+                            <h3 className="text-xs font-semibold text-[#E11D2E] flex items-center gap-1.5">
                               <Shield className="w-3.5 h-3.5" />
                               Peraturan &amp; Ketentuan
                             </h3>
@@ -484,15 +656,18 @@ export function TournamentsPageClient({
                     </div>
                   </div>
 
-                  {/* Right: Dedicated Standalone Registration Form */}
-                  <div className="lg:col-span-6 lg:sticky lg:top-24">
+                  {/* Right: Standalone Registration Form (Solo Player OR Team) */}
+                  <div className="lg:col-span-7">
                     <div className="godlike-card p-5 sm:p-7 space-y-5">
                       <div className="border-b border-white/10 pb-4">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E11D2E]">
-                          <Trophy className="w-3.5 h-3.5" /> Formulir Online
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E11D2E]">
+                          <Trophy className="w-3.5 h-3.5" />
+                          {isSoloMode
+                            ? "Formulir Solo Player"
+                            : "Formulir Pendaftaran Tim"}
                         </span>
                         <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white mt-0.5">
-                          Daftar Tim Sekarang
+                          {isSoloMode ? "Daftar Solo Player" : "Daftar Tim Sekarang"}
                         </h3>
                         <p className="text-xs text-zinc-400 mt-1">
                           Mendaftar untuk:{" "}
@@ -510,7 +685,6 @@ export function TournamentsPageClient({
                           </div>
                           <p className="text-xs text-zinc-400">
                             Pendaftaran untuk event ini sedang tidak tersedia.
-                            Silakan pilih tournament lain atau hubungi admin.
                           </p>
                         </div>
                       ) : submittedReg ? (
@@ -523,14 +697,14 @@ export function TournamentsPageClient({
                               Pendaftaran Berhasil!
                             </h4>
                             <p className="text-xs text-zinc-400 mt-1">
-                              Simpan kode di bawah untuk melacak status tim kamu
-                              di tombol <strong>Cek Status</strong>.
+                              Simpan kode di bawah untuk melacak status kamu di
+                              tombol <strong>Cek Status</strong>.
                             </p>
                           </div>
 
                           <div className="rounded-xl border border-white/12 bg-zinc-900/80 p-4 flex items-center justify-between gap-3">
                             <div className="text-left">
-                              <span className="block text-[10px] uppercase tracking-wider text-zinc-400">
+                              <span className="block text-[11px] text-zinc-400">
                                 Kode Pendaftaran
                               </span>
                               <span className="font-mono text-lg font-bold text-white">
@@ -566,28 +740,279 @@ export function TournamentsPageClient({
                             <button
                               type="button"
                               onClick={openWhatsappConfirm}
-                              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 py-3.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-white transition cursor-pointer"
+                              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 py-3.5 text-xs sm:text-sm font-semibold uppercase text-white transition cursor-pointer"
                             >
                               <MessageCircle className="w-4 h-4" />
                               Konfirmasi via WhatsApp Panitia
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
-                                setSubmittedReg(null);
-                                setTeamName("");
-                                setCaptainName("");
-                                setCaptainPhone("");
-                                setMembers("");
-                                setNotes("");
-                              }}
-                              className="w-full rounded-lg border border-white/15 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-300 hover:text-white transition cursor-pointer"
+                              onClick={resetForm}
+                              className="w-full rounded-lg border border-white/15 py-2.5 text-xs font-semibold uppercase text-zinc-300 hover:text-white transition cursor-pointer"
                             >
-                              Daftar Tim Lain
+                              Daftar Peserta Lain
                             </button>
                           </div>
                         </div>
+                      ) : isSoloMode ? (
+                        /* SOLO PLAYER FORM (11 Exact Fields matching GCL Season 10 Google Form) */
+                        <form onSubmit={handleSubmit} className="space-y-5">
+                          {errorMsg && (
+                            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                              {errorMsg}
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                                NAMA PLAYER <span className="text-[#E11D2E]">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={captainName}
+                                onChange={(e) => setCaptainName(e.target.value)}
+                                placeholder="Nama lengkap kamu"
+                                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                                NICKNAME PLAYER{" "}
+                                <span className="text-[#E11D2E]">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={nickname}
+                                onChange={(e) => setNickname(e.target.value)}
+                                placeholder="IGN di dalam game"
+                                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                                NO UID PLAYER{" "}
+                                <span className="text-[#E11D2E]">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={uid}
+                                onChange={(e) => setUid(e.target.value)}
+                                placeholder="Contoh: 1234567890"
+                                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                                NOMOR WA AKTIF{" "}
+                                <span className="text-[#E11D2E]">*</span>
+                              </label>
+                              <input
+                                type="tel"
+                                required
+                                value={captainPhone}
+                                onChange={(e) =>
+                                  setCaptainPhone(e.target.value)
+                                }
+                                placeholder="0812xxxxxxxx"
+                                className="w-full rounded-lg border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Role 1 */}
+                          <div>
+                            <label className="block text-xs font-semibold text-zinc-300 mb-2">
+                              ROLE 1 <span className="text-[#E11D2E]">*</span>
+                            </label>
+                            <div className="flex flex-wrap gap-2">
+                              {rolesList.map((r) => (
+                                <button
+                                  key={`r1-${r}`}
+                                  type="button"
+                                  onClick={() => setRole1(r)}
+                                  className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                                    role1 === r
+                                      ? "bg-[#E11D2E] border-[#E11D2E] text-white"
+                                      : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600"
+                                  }`}
+                                >
+                                  {r}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Role 2 */}
+                          <div>
+                            <label className="block text-xs font-semibold text-zinc-300 mb-2">
+                              ROLE 2 <span className="text-[#E11D2E]">*</span>
+                            </label>
+                            <div className="flex flex-wrap gap-2">
+                              {rolesList.map((r) => (
+                                <button
+                                  key={`r2-${r}`}
+                                  type="button"
+                                  onClick={() => setRole2(r)}
+                                  className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                                    role2 === r
+                                      ? "bg-[#E11D2E] border-[#E11D2E] text-white"
+                                      : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-600"
+                                  }`}
+                                >
+                                  {r}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Komitmen / Agreements */}
+                          <div className="space-y-3 pt-1">
+                            {agreementsList.map((agr, idx) => {
+                              const checked = Boolean(agreedMap[idx]);
+                              return (
+                                <div
+                                  key={idx}
+                                  className="rounded-xl border border-white/10 bg-zinc-900/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                >
+                                  <span className="text-xs font-semibold text-zinc-200 leading-snug">
+                                    {agr}{" "}
+                                    <span className="text-[#E11D2E]">*</span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAgreedMap((prev) => ({
+                                        ...prev,
+                                        [idx]: !checked,
+                                      }))
+                                    }
+                                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-1.5 text-xs font-bold transition cursor-pointer shrink-0 ${
+                                      checked
+                                        ? "bg-emerald-600 border-emerald-500 text-white"
+                                        : "bg-zinc-950 border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                                    }`}
+                                  >
+                                    {checked && <Check className="w-3.5 h-3.5" />}
+                                    YA
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Screenshot Proof Uploads */}
+                          <div className="space-y-3.5 pt-1">
+                            {proofRequirements.map((req) => {
+                              const uploaded = proofUrls[req.id];
+                              const isUploading = uploadingProofId === req.id;
+                              return (
+                                <div
+                                  key={req.id}
+                                  className="rounded-xl border border-white/10 bg-zinc-900/60 p-4 space-y-2.5"
+                                >
+                                  <div>
+                                    <label className="block text-xs font-semibold text-zinc-100 leading-snug">
+                                      {req.label}{" "}
+                                      {req.required !== false && (
+                                        <span className="text-[#E11D2E]">*</span>
+                                      )}
+                                    </label>
+                                    {req.helper && (
+                                      <p className="text-[11px] text-amber-300/90 mt-0.5 font-medium">
+                                        {req.helper}
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  {uploaded ? (
+                                    <div className="flex items-center gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                                      <img
+                                        src={assetUrl(uploaded)}
+                                        alt={req.label}
+                                        onClick={() =>
+                                          setLightboxItem({
+                                            url: uploaded,
+                                            items: [uploaded],
+                                            initialIndex: 0,
+                                            title: req.label,
+                                          })
+                                        }
+                                        className="w-14 h-14 rounded object-contain bg-black cursor-zoom-in shrink-0"
+                                      />
+                                      <div className="flex-1 min-w-0">
+                                        <span className="block text-xs font-semibold text-emerald-300">
+                                          Screenshot terupload
+                                        </span>
+                                        <span className="block text-[11px] text-zinc-400 truncate">
+                                          Klik gambar untuk preview
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setProofUrls((prev) => {
+                                            const copy = { ...prev };
+                                            delete copy[req.id];
+                                            return copy;
+                                          })
+                                        }
+                                        className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-white/5 transition cursor-pointer"
+                                        title="Hapus & ganti screenshot"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-700 hover:border-[#E11D2E] bg-zinc-950/60 px-4 py-3 text-xs font-semibold text-zinc-300 hover:text-white transition cursor-pointer">
+                                      {isUploading ? (
+                                        <>
+                                          <Loader2 className="w-4 h-4 animate-spin text-[#E11D2E]" />
+                                          Mengunggah screenshot...
+                                        </>
+                                      ) : (
+                                        <>
+                                          <ImagePlus className="w-4 h-4 text-[#E11D2E]" />
+                                          Pilih / Upload Screenshot (JPG/PNG)
+                                        </>
+                                      )}
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        disabled={isUploading}
+                                        onChange={(e) => {
+                                          const f = e.target.files?.[0];
+                                          if (f) handleUploadProof(req.id, f);
+                                          e.target.value = "";
+                                        }}
+                                        className="hidden"
+                                      />
+                                    </label>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={submitting || Boolean(uploadingProofId)}
+                            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 disabled:opacity-60 py-3.5 text-sm font-semibold uppercase text-white transition cursor-pointer"
+                          >
+                            <Trophy className="w-4 h-4" />
+                            {submitting
+                              ? "Mengirim Pendaftaran..."
+                              : "Kirim Pendaftaran"}
+                          </button>
+                        </form>
                       ) : (
+                        /* TEAM 5v5 FORM */
                         <form onSubmit={handleSubmit} className="space-y-4">
                           {errorMsg && (
                             <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
@@ -596,7 +1021,7 @@ export function TournamentsPageClient({
                           )}
 
                           <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                            <label className="block text-xs font-semibold text-zinc-400 mb-1">
                               Nama Tim / Peserta *
                             </label>
                             <input
@@ -611,7 +1036,7 @@ export function TournamentsPageClient({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                              <label className="block text-xs font-semibold text-zinc-400 mb-1">
                                 Nama Kapten / PIC *
                               </label>
                               <input
@@ -624,7 +1049,7 @@ export function TournamentsPageClient({
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                              <label className="block text-xs font-semibold text-zinc-400 mb-1">
                                 No. WhatsApp Kapten *
                               </label>
                               <input
@@ -641,7 +1066,7 @@ export function TournamentsPageClient({
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                            <label className="block text-xs font-semibold text-zinc-400 mb-1">
                               Daftar Player &amp; ID Game
                             </label>
                             <textarea
@@ -656,7 +1081,7 @@ export function TournamentsPageClient({
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                            <label className="block text-xs font-semibold text-zinc-400 mb-1">
                               Catatan Tambahan (Opsional)
                             </label>
                             <input
@@ -671,7 +1096,7 @@ export function TournamentsPageClient({
                           <button
                             type="submit"
                             disabled={submitting}
-                            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 disabled:opacity-60 py-3.5 text-sm font-semibold uppercase tracking-wider text-white transition cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E11D2E] hover:bg-red-600 disabled:opacity-60 py-3.5 text-sm font-semibold uppercase text-white transition cursor-pointer"
                           >
                             <Trophy className="w-4 h-4" />
                             {submitting

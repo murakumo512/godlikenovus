@@ -70,21 +70,36 @@ export async function POST(request: Request) {
       tournamentId?: string;
       tournamentTitle?: string;
       game?: string;
+      registrationType?: "team" | "solo";
       teamName?: string;
       captainName?: string;
       captainPhone?: string;
+      nickname?: string;
+      uid?: string;
+      role1?: string;
+      role2?: string;
+      agreementsAccepted?: string[];
+      proofs?: { label: string; url: string }[];
       members?: string;
       notes?: string;
     };
+    const isSolo = body.registrationType === "solo";
+    const resolvedTeamName = isSolo
+      ? body.nickname || body.captainName || ""
+      : body.teamName || "";
     if (
       !body.tournamentId ||
       !body.tournamentTitle ||
-      !body.teamName ||
+      !resolvedTeamName ||
       !body.captainName ||
       !body.captainPhone
     ) {
       return NextResponse.json(
-        { error: "Nama tim, nama kapten, dan nomor WhatsApp wajib diisi." },
+        {
+          error: isSolo
+            ? "Nama player, nickname, dan nomor WhatsApp wajib diisi."
+            : "Nama tim, nama kapten, dan nomor WhatsApp wajib diisi.",
+        },
         { status: 400 }
       );
     }
@@ -92,9 +107,16 @@ export async function POST(request: Request) {
       tournamentId: body.tournamentId,
       tournamentTitle: body.tournamentTitle,
       game: body.game || "Esports",
-      teamName: body.teamName,
+      registrationType: isSolo ? "solo" : "team",
+      teamName: resolvedTeamName,
       captainName: body.captainName,
       captainPhone: body.captainPhone,
+      nickname: body.nickname,
+      uid: body.uid,
+      role1: body.role1,
+      role2: body.role2,
+      agreementsAccepted: body.agreementsAccepted,
+      proofs: body.proofs,
       members: body.members || "-",
       notes: body.notes || "-",
     });

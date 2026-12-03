@@ -207,9 +207,16 @@ export async function createTournamentRegistration(input: {
   tournamentId: string;
   tournamentTitle: string;
   game: string;
+  registrationType?: "team" | "solo";
   teamName: string;
   captainName: string;
   captainPhone: string;
+  nickname?: string;
+  uid?: string;
+  role1?: string;
+  role2?: string;
+  agreementsAccepted?: string[];
+  proofs?: { label: string; url: string }[];
   members: string;
   notes: string;
 }): Promise<TournamentRegistration> {
@@ -221,9 +228,18 @@ export async function createTournamentRegistration(input: {
     tournamentId: input.tournamentId,
     tournamentTitle: input.tournamentTitle.trim(),
     game: input.game.trim(),
+    registrationType: input.registrationType || "team",
     teamName: input.teamName.trim(),
     captainName: input.captainName.trim(),
     captainPhone: input.captainPhone.trim(),
+    nickname: input.nickname?.trim() || undefined,
+    uid: input.uid?.trim() || undefined,
+    role1: input.role1?.trim() || undefined,
+    role2: input.role2?.trim() || undefined,
+    agreementsAccepted: Array.isArray(input.agreementsAccepted)
+      ? input.agreementsAccepted
+      : undefined,
+    proofs: Array.isArray(input.proofs) ? input.proofs : undefined,
     members: (input.members || "-").trim(),
     notes: (input.notes || "-").trim(),
     status: "pending",

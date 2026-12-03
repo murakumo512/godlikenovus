@@ -13,7 +13,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { BASE_PATH } from "@/lib/base-path";
+import { assetUrl, BASE_PATH } from "@/lib/base-path";
 import {
   SiteData,
   TournamentItem,
@@ -53,6 +53,7 @@ export function AdminTournamentsPanel({
       id: `trn-${Date.now()}`,
       title: "GODLIKE NOVUS CHAMPIONSHIP",
       game: "Honor of Kings",
+      registrationType: "team",
       status: "open",
       format: "5v5 · Single Elimination",
       date: "Segera Diumumkan",
@@ -65,6 +66,57 @@ export function AdminTournamentsPanel({
       description: "",
       rules: "",
       whatsappContact: "",
+      enabled: true,
+    };
+    updateTournaments([newItem, ...tournaments]);
+  };
+
+  const addGclSoloPreset = () => {
+    const newItem: TournamentItem = {
+      id: `trn-gcl-${Date.now()}`,
+      title: "GODLIKE COMMUNITY LEAGUE SEASON 10 BY JMA (SOLO PLAYER)",
+      game: "Honor of Kings",
+      registrationType: "solo",
+      status: "open",
+      format: "Solo Player · Internal Event",
+      date: "26–27 Desember 2026 · 19.00 WIB",
+      prizePool: "Rp 3.000.000",
+      entryFee: "GRATIS",
+      maxSlots: 64,
+      location: "Online (Internal Guild 184913)",
+      posterImage: "",
+      logoImage: "",
+      description:
+        "GODLIKE COMMUNITY LEAGUE SEASON 10 BY JMA (INTERNAL EVENT)\n\n26 DESEMBER 2026 = KUALIFIKASI\n27 DESEMBER 2026 = SEMI FINAL & FINAL\nWAKTU MULAI: 19.00 GMT+7 (WIB) *Tentatif\n\nPrize Pool: Rp 3.000.000\n🥇 Juara 1: Rp 1.500.000\n🥈 Juara 2: Rp 900.000\n🥉 Juara 3: Rp 600.000\n\nSUPPORT BY:\nJUST ME AGENCY (JMA) · HANSPRO DESIGN · GODLIKE COMMUNITY",
+      rules:
+        "1. Wajib sudah join Guild In-Game Godlike (Kode Guild: 184913).\n2. Wajib follow TikTok JMA & TikTok Godlikenovus.\n3. Dilarang ninja atau membuat drama di grup Godlike.",
+      whatsappContact: "",
+      roles: ["MIDLANE", "JUNGLE", "CLASHLANE", "ROAM", "FARMLANE"],
+      agreements: [
+        "SAYA SIAP DI KICK DARI GRUP GODLIKE JIKA SAYA NINJA",
+        "SAYA SIAP DI KICK JIKA SAYA DRAMA",
+      ],
+      proofUploads: [
+        {
+          id: "ss-guild",
+          label: "SS KALIAN SUDAH JOIN GUILD IN GAME GODLIKE",
+          helper: "KODE GUILD IN GAME : 184913",
+          required: true,
+        },
+        {
+          id: "ss-tiktok-jma",
+          label: "SS FOLLOW TIKTOK JMA",
+          helper: "Upload 1 screenshot bukti follow TikTok JMA (maks. 10 MB)",
+          required: true,
+        },
+        {
+          id: "ss-tiktok-godlike",
+          label: "SS FOLLOW TIKTOK GODLIKENOVUS",
+          helper:
+            "Upload 1 screenshot bukti follow TikTok Godlikenovus (maks. 10 MB)",
+          required: true,
+        },
+      ],
       enabled: true,
     };
     updateTournaments([newItem, ...tournaments]);
@@ -339,19 +391,29 @@ export function AdminTournamentsPanel({
           </div>
 
           {/* Add Tournament CTA */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-zinc-600">
               {tournaments.length} Tournament (jangan lupa klik Simpan Perubahan
               di atas)
             </span>
-            <button
-              type="button"
-              onClick={addTournament}
-              className="inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Tambah Tournament
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={addGclSoloPreset}
+                className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 hover:bg-amber-600 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Template GCL Solo Player
+              </button>
+              <button
+                type="button"
+                onClick={addTournament}
+                className="inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah Tournament Tim
+              </button>
+            </div>
           </div>
 
           {tournaments.length === 0 ? (
@@ -432,7 +494,7 @@ export function AdminTournamentsPanel({
                     </div>
 
                     {/* Main Fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
                           Nama Tournament
@@ -445,6 +507,27 @@ export function AdminTournamentsPanel({
                           }
                           className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Mode Form Pendaftaran
+                        </label>
+                        <select
+                          value={t.registrationType || "team"}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              registrationType: e.target.value as
+                                | "team"
+                                | "solo",
+                            })
+                          }
+                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                        >
+                          <option value="solo">
+                            Solo Player (Role + Komitmen + SS)
+                          </option>
+                          <option value="team">Tim 5v5 (Nama Tim + Roster)</option>
+                        </select>
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
@@ -733,7 +816,60 @@ export function AdminTournamentsPanel({
                     </div>
                   </div>
 
-                  {reg.members && reg.members !== "-" && (
+                  {reg.registrationType === "solo" && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {reg.nickname && (
+                        <span className="rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 font-semibold text-zinc-800">
+                          IGN: {reg.nickname}
+                        </span>
+                      )}
+                      {reg.uid && (
+                        <span className="rounded bg-zinc-100 border border-zinc-200 px-2 py-0.5 font-mono text-zinc-700">
+                          UID: {reg.uid}
+                        </span>
+                      )}
+                      {reg.role1 && (
+                        <span className="rounded bg-red-50 border border-red-200 px-2 py-0.5 font-semibold text-red-700">
+                          Role 1: {reg.role1}
+                        </span>
+                      )}
+                      {reg.role2 && (
+                        <span className="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 font-semibold text-amber-800">
+                          Role 2: {reg.role2}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {reg.proofs && reg.proofs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                        Bukti Screenshot ({reg.proofs.length}):
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {reg.proofs.map((pf, pIdx) => (
+                          <a
+                            key={pIdx}
+                            href={assetUrl(pf.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 hover:border-red-400 p-1.5 pr-2.5 transition"
+                          >
+                            <img
+                              src={assetUrl(pf.url)}
+                              alt={pf.label}
+                              className="w-10 h-10 rounded object-contain bg-black shrink-0"
+                            />
+                            <span className="text-[11px] font-medium text-zinc-700 group-hover:text-red-700 max-w-[160px] truncate">
+                              {pf.label}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {reg.members && reg.members !== "-" && reg.registrationType !== "solo" && (
                     <div className="rounded bg-zinc-50 border border-zinc-200 p-2.5 text-xs text-zinc-700 whitespace-pre-line">
                       <span className="block text-[10px] font-semibold uppercase text-zinc-500 mb-1">
                         Daftar Player / IGN:

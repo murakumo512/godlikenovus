@@ -94,10 +94,18 @@ export interface TournamentBracket {
   champion?: string;
 }
 
+export interface TournamentProofRequirement {
+  id: string;
+  label: string;
+  helper?: string;
+  required?: boolean;
+}
+
 export interface TournamentItem {
   id: string;
   title: string;
   game: string;
+  registrationType?: "team" | "solo";
   status: TournamentStatus;
   format: string;
   date: string;
@@ -111,6 +119,9 @@ export interface TournamentItem {
   description?: string;
   rules?: string;
   whatsappContact?: string;
+  roles?: string[];
+  agreements?: string[];
+  proofUploads?: TournamentProofRequirement[];
   enabled?: boolean;
   bracket?: TournamentBracket;
 }
@@ -121,9 +132,16 @@ export interface TournamentRegistration {
   tournamentId: string;
   tournamentTitle: string;
   game: string;
+  registrationType?: "team" | "solo";
   teamName: string;
   captainName: string;
   captainPhone: string;
+  nickname?: string;
+  uid?: string;
+  role1?: string;
+  role2?: string;
+  agreementsAccepted?: string[];
+  proofs?: { label: string; url: string }[];
   members: string;
   notes: string;
   status: TournamentRegistrationStatus;

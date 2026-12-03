@@ -1,0 +1,57 @@
+import { NextResponse } from "next/server";
+import fs from "fs/promises";
+import path from "path";
+
+const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export async function POST(request: Request) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get("file");
+    if (!file || !(file instanceof File)) {
+      return NextResponse.json(
+        { error: "File gambar wajib dilampirkan." },
+        { status: 400 }
+      );
+    }
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json(
+        { error: "Ukuran file maksimal 10 MB." },
+        { status: 400 }
+      );
+    }
+    if (!file.type.startsWith("image/")) {
+      return NextResponse.json(
+        { error: "Hanya file gambar (JPG/PNG/WEBP) yang diperbolehkan." },
+        { status: 400 }
+      );
+    }
+
+    const origExt = path.extname(file.name || "").toLowerCase();
+    const ext = ALLOWED_EXTS.has(origExt) ? origExt : ".jpg";
+    const fileName = `proof-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}${ext}`;
+
+    const uploadDir = path.join(
+      process.cwd(),
+      "public",
+      "uploads",
+      "tournament-proofs"
+    );
+    await fs.mkdir(uploadDir, { recursive: true });
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await fs.writeFile(path.join(uploadDir, fileName), buffer);
+
+    return NextResponse.json({
+      url: `/uploads/tournament-proofs/${fileName}`,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal mengunggah screenshot bukti." },
+      { status: 500 }
+    );
+  }
+}
