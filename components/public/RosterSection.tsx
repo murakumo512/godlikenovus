@@ -134,8 +134,18 @@ export function RosterSection({
   }, 0);
 
   return (
-    <ScrollSection id="roster" showDivider={true}>
-      <div className="relative py-14 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <ScrollSection
+      id="roster"
+      showDivider={true}
+      className={isProProfile ? "godlike-crimson-canvas overflow-hidden" : ""}
+    >
+      {isProProfile && (
+        <div
+          className="godlike-sponsor-waves pointer-events-none absolute inset-0 opacity-85"
+          aria-hidden="true"
+        />
+      )}
+      <div className="relative z-10 py-14 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         {isProProfile ? (
           <>
             {/* Team Liquid Editorial 2-Column Split Header */}
@@ -143,14 +153,14 @@ export function RosterSection({
               <div className="lg:col-span-5">
                 <h2 className="font-display text-4xl sm:text-5xl md:text-[54px] font-bold uppercase tracking-tight text-white leading-[0.94]">
                   {homeSections.rosterTitleWhite || "TIM &"}{" "}
-                  <span className="text-[#E11D2E]">
+                  <span className="text-[#ff6b81]">
                     {homeSections.rosterTitleAccent || "ROSTER"}
                   </span>
                 </h2>
               </div>
 
               <div className="lg:col-span-7 lg:pt-1 space-y-4">
-                <p className="text-sm sm:text-base text-zinc-300/90 leading-relaxed max-w-xl">
+                <p className="text-sm sm:text-base text-rose-100/85 leading-relaxed max-w-xl">
                   {homeSections.rosterBadge &&
                   homeSections.rosterBadge.trim().length > 24
                     ? homeSections.rosterBadge
@@ -166,7 +176,7 @@ export function RosterSection({
               </div>
             </div>
 
-            {/* Team Liquid 4-Column Matte Rectangular Game Boxes with Logo + Title */}
+            {/* Team Liquid 4-Column Matte Rectangular Game Boxes harmonized with Sponsor Crimson Waves */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {games.map((game) => {
                 const gameHref = `/games/${encodeURIComponent(
@@ -182,7 +192,7 @@ export function RosterSection({
                         section: `roster:${game.slug || game.id}`,
                       })
                     }
-                    className="group rounded-lg bg-[#0d111d] hover:bg-[#131a2c] border border-white/[0.04] hover:border-white/[0.12] aspect-[16/10] sm:aspect-[16/9] px-4 py-5 sm:px-6 sm:py-6 flex flex-col items-center justify-center gap-3 text-center transition-all duration-300 hover:-translate-y-0.5"
+                    className="group rounded-lg bg-[#22060f]/75 hover:bg-[#330916]/90 backdrop-blur-sm border border-rose-200/[0.10] hover:border-rose-200/[0.26] aspect-[16/10] sm:aspect-[16/9] px-4 py-5 sm:px-6 sm:py-6 flex flex-col items-center justify-center gap-3 text-center transition-all duration-300 hover:-translate-y-0.5 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
                   >
                     {game.logo ? (
                       <img
@@ -197,7 +207,7 @@ export function RosterSection({
                         {game.shortName || game.name.slice(0, 3)}
                       </span>
                     )}
-                    <span className="font-display text-xs sm:text-sm font-semibold text-zinc-200 group-hover:text-white tracking-wide leading-tight line-clamp-1">
+                    <span className="font-display text-xs sm:text-sm font-semibold text-rose-50/90 group-hover:text-white tracking-wide leading-tight line-clamp-1">
                       {game.name}
                     </span>
                   </Link>

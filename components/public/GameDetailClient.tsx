@@ -78,9 +78,14 @@ export function GameDetailClient({
 
   return (
     <SmoothScrollProvider>
-      <div className="min-h-screen bg-[#08090d] text-zinc-100">
+      <div className="godlike-crimson-canvas min-h-screen text-zinc-100 overflow-x-clip">
+        <div
+          className="godlike-sponsor-waves pointer-events-none absolute inset-0 opacity-80"
+          aria-hidden="true"
+        />
+
         {/* Minimal Editorial Top Nav */}
-        <header className="sticky top-0 z-40 bg-[#08090d]/90 backdrop-blur-md border-b border-white/[0.07]">
+        <header className="sticky top-0 z-40 bg-[#140309]/85 backdrop-blur-md border-b border-rose-200/[0.10]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <Link
               href="/games"
@@ -118,7 +123,7 @@ export function GameDetailClient({
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 md:py-16 space-y-14 sm:space-y-18">
+        <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 md:py-16 space-y-14 sm:space-y-18">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-xs text-zinc-500">
             <Link href="/" className="hover:text-zinc-200 transition">
@@ -143,7 +148,7 @@ export function GameDetailClient({
             >
               <div className="flex items-center gap-4">
                 {game.logo && (
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#0d111d] border border-white/[0.06] flex items-center justify-center p-2.5 shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#22060f]/80 border border-rose-200/[0.12] flex items-center justify-center p-2.5 shrink-0">
                     <img
                       src={assetUrl(game.logo)}
                       alt={game.name}
@@ -223,7 +228,7 @@ export function GameDetailClient({
                       className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
                         isActive
                           ? "bg-white text-zinc-950"
-                          : "bg-[#0d111d] text-zinc-300 hover:bg-[#141b2e] hover:text-white border border-white/[0.05]"
+                          : "bg-[#22060f]/75 text-rose-100/80 hover:bg-[#330916]/90 hover:text-white border border-rose-200/[0.10]"
                       }`}
                     >
                       {team.name}
@@ -254,7 +259,7 @@ export function GameDetailClient({
             </div>
 
             {players.length === 0 ? (
-              <div className="rounded-xl bg-[#0d111d] border border-white/[0.06] p-10 text-center text-sm text-zinc-400">
+              <div className="rounded-xl bg-[#22060f]/75 border border-rose-200/[0.10] p-10 text-center text-sm text-rose-100/75">
                 Belum ada pemain yang terdaftar pada divisi ini.
               </div>
             ) : (
@@ -273,7 +278,7 @@ export function GameDetailClient({
                     onClick={() => setSelectedMember(member)}
                     className="group text-left cursor-pointer focus:outline-none"
                   >
-                    <div className="rounded-lg bg-[#0d111d] group-hover:bg-[#131a2c] border border-white/[0.04] group-hover:border-white/[0.12] aspect-[4/5] w-full overflow-hidden flex items-center justify-center p-2 transition-all duration-300">
+                    <div className="rounded-lg bg-[#22060f]/75 group-hover:bg-[#330916]/90 backdrop-blur-sm border border-rose-200/[0.10] group-hover:border-rose-200/[0.26] aspect-[4/5] w-full overflow-hidden flex items-center justify-center p-2 transition-all duration-300 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
                       <SmartMedia
                         src={member.photo}
                         alt={member.ign}
@@ -316,7 +321,7 @@ export function GameDetailClient({
                     onClick={() => setSelectedMember(coach)}
                     className="group text-left cursor-pointer focus:outline-none"
                   >
-                    <div className="rounded-lg bg-[#0d111d] group-hover:bg-[#131a2c] border border-white/[0.04] group-hover:border-white/[0.12] aspect-[4/5] w-full overflow-hidden flex items-center justify-center p-2 transition-all duration-300">
+                    <div className="rounded-lg bg-[#22060f]/75 group-hover:bg-[#330916]/90 backdrop-blur-sm border border-rose-200/[0.10] group-hover:border-rose-200/[0.26] aspect-[4/5] w-full overflow-hidden flex items-center justify-center p-2 transition-all duration-300 shadow-[0_12px_30px_rgba(0,0,0,0.28)]">
                       <SmartMedia
                         src={coach.photo}
                         alt={coach.ign}
@@ -365,7 +370,7 @@ export function GameDetailClient({
                   <Link
                     key={og.id}
                     href={`/games/${encodeURIComponent(og.slug || og.id)}`}
-                    className="group rounded-lg bg-[#0d111d] hover:bg-[#131a2c] border border-white/[0.04] hover:border-white/[0.12] aspect-[16/9] px-4 py-4 flex flex-col items-center justify-center gap-2.5 text-center transition-all duration-300 hover:-translate-y-0.5"
+                    className="group rounded-lg bg-[#22060f]/75 hover:bg-[#330916]/90 backdrop-blur-sm border border-rose-200/[0.10] hover:border-rose-200/[0.26] aspect-[16/9] px-4 py-4 flex flex-col items-center justify-center gap-2.5 text-center transition-all duration-300 hover:-translate-y-0.5"
                   >
                     {og.logo ? (
                       <img
@@ -405,7 +410,7 @@ export function GameDetailClient({
                   exit={{ opacity: 0, scale: 0.96, y: 12 }}
                   transition={{ duration: 0.2 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-[#0d111d] border border-white/10 p-5 sm:p-7"
+                  className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-[#1a050c] border border-rose-200/[0.14] p-5 sm:p-7"
                 >
                   <button
                     type="button"

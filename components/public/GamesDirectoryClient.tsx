@@ -28,9 +28,14 @@ export function GamesDirectoryClient({ data }: { data: SiteData }) {
 
   return (
     <SmoothScrollProvider>
-      <div className="min-h-screen bg-[#08090d] text-zinc-100">
+      <div className="godlike-crimson-canvas min-h-screen text-zinc-100 overflow-x-clip">
+        <div
+          className="godlike-sponsor-waves pointer-events-none absolute inset-0 opacity-85"
+          aria-hidden="true"
+        />
+
         {/* Minimal Editorial Top Nav */}
-        <header className="sticky top-0 z-40 bg-[#08090d]/90 backdrop-blur-md border-b border-white/[0.07]">
+        <header className="sticky top-0 z-40 bg-[#140309]/85 backdrop-blur-md border-b border-rose-200/[0.10]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <Link
               href="/"
@@ -68,19 +73,19 @@ export function GamesDirectoryClient({ data }: { data: SiteData }) {
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20">
+        <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20">
           {/* Team Liquid Split Header */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start mb-12 sm:mb-16">
             <div className="lg:col-span-5">
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E11D2E] block mb-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#f5c451] block mb-2">
                 Godlike Novus Esports
               </span>
               <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold uppercase tracking-tight text-white leading-[0.94]">
-                ALL <span className="text-[#E11D2E]">TEAMS</span>
+                ALL <span className="text-[#ff6b81]">TEAMS</span>
               </h1>
             </div>
             <div className="lg:col-span-7 lg:pt-6">
-              <p className="text-sm sm:text-base text-zinc-300/90 leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-base text-rose-100/85 leading-relaxed max-w-xl">
                 Pilih divisi game untuk melihat daftar tim, profil lengkap pemain,
                 pelatih, serta pencapaian resmi Godlike Novus Esports (
                 {games.length} divisi · {totalMembers}+ anggota aktif).
@@ -89,7 +94,7 @@ export function GamesDirectoryClient({ data }: { data: SiteData }) {
           </div>
 
           {games.length === 0 ? (
-            <div className="rounded-xl bg-[#0d111d] border border-white/[0.06] p-12 text-center text-sm text-zinc-400">
+            <div className="rounded-xl bg-[#22060f]/75 border border-rose-200/[0.10] p-12 text-center text-sm text-rose-100/75">
               Belum ada divisi game aktif saat ini.
             </div>
           ) : (
@@ -121,7 +126,7 @@ export function GamesDirectoryClient({ data }: { data: SiteData }) {
                   >
                     <Link
                       href={`/games/${encodeURIComponent(game.slug || game.id)}`}
-                      className="group flex flex-col justify-between rounded-lg bg-[#0d111d] hover:bg-[#131a2c] border border-white/[0.04] hover:border-white/[0.12] p-6 min-h-[210px] transition-all duration-300 hover:-translate-y-0.5"
+                      className="group flex flex-col justify-between rounded-lg bg-[#22060f]/75 hover:bg-[#330916]/90 backdrop-blur-sm border border-rose-200/[0.10] hover:border-rose-200/[0.26] p-6 min-h-[210px] transition-all duration-300 hover:-translate-y-0.5 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
                     >
                       <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center py-4">
                         {game.logo ? (
