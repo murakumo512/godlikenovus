@@ -354,7 +354,6 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const visibleSections = orderedKeys.filter((key) => {
     if (hiddenSet.has(key)) return false;
     if (key === "ambassadors" && !hasAmbassadors) return false;
-    if (key === "tournaments" && !hasTournaments) return false;
     return true;
   });
 
