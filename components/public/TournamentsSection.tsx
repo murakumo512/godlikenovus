@@ -84,14 +84,14 @@ export function TournamentsSection({
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Link
                   href="/tournaments"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#f5c451] hover:bg-amber-300 px-6 py-3.5 text-sm font-semibold text-zinc-950 transition"
+                  className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 active:scale-[0.97] px-7 py-3.5 text-sm font-semibold text-zinc-950 transition"
                 >
                   Daftar Tournament
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/bracket"
-                  className="inline-flex items-center gap-2 rounded-lg bg-black/30 hover:bg-black/50 border border-white/20 px-5 py-3.5 text-sm font-medium text-white transition"
+                  className="inline-flex items-center gap-2 rounded-full bg-black/30 hover:bg-black/50 active:scale-[0.97] border border-white/20 px-6 py-3.5 text-sm font-medium text-white transition"
                 >
                   Lihat Bracket
                 </Link>
@@ -173,7 +173,7 @@ export function TournamentsSection({
                       )}
 
                       <span
-                        className={`absolute top-3 left-3 z-10 rounded-md px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`absolute top-3 left-3 z-10 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wide ${
                           isFull && t.status === "open"
                             ? STATUS_META.closed.badgeCls
                             : meta.badgeCls

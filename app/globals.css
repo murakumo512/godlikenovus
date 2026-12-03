@@ -5,12 +5,25 @@
   --font-display: var(--font-space), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --gl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --gl-radius-card: 12px;
+  --gl-radius-pill: 999px;
+  --gl-bg: #0c0a0d;
+  --gl-surface: #151216;
+  --gl-surface-elevated: #1c181e;
+  --gl-border: rgba(244, 240, 242, 0.1);
+  --gl-border-strong: rgba(244, 240, 242, 0.22);
+  --gl-glass-bg: rgba(20, 16, 19, 0.72);
+  --gl-shadow-tinted: 0 22px 56px rgba(5, 3, 5, 0.46);
+}
+
 @layer base {
   body {
     font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.011em;
-    background-color: #08090d;
+    background-color: var(--gl-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -18,6 +31,17 @@
   html.lenis body {
     height: auto;
   }
+}
+
+/* Subtle architectural mineral grain overlay (matches reference e-commerce aesthetic) */
+.godlike-grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.026;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 0);
+  background-size: 24px 24px;
 }
 
 /* Team Liquid-style natural tight UI typography */
@@ -107,35 +131,65 @@
   letter-spacing: -0.028em;
 }
 
-/* Team Liquid-inspired clean architectural surface (no AI glow, crisp subtle border, smooth easing) */
+/* Architectural Bento Card Surface (inspired by reference e-commerce-landing-page) */
 .godlike-card {
   position: relative;
-  border-radius: 12px !important;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #101218;
-  box-shadow: none;
+  border-radius: var(--gl-radius-card) !important;
+  border: 1px solid var(--gl-border);
+  background: var(--gl-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition:
-    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 240ms var(--gl-ease-out),
+    background-color 240ms var(--gl-ease-out),
+    transform 260ms var(--gl-ease-out),
+    box-shadow 260ms var(--gl-ease-out);
 }
 
 .godlike-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: #141720;
+  border-color: var(--gl-border-strong);
+  background: var(--gl-surface-elevated);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    var(--gl-shadow-tinted);
 }
 
-/* Clean frameless media tile (used by Store & Gallery like teamliquid.com) */
+/* Clean architectural media tile (Store, Roster, Gallery) */
 .tl-media-tile {
   position: relative;
-  border-radius: 12px;
-  background: #12151e;
+  border-radius: var(--gl-radius-card);
+  border: 1px solid var(--gl-border);
+  background: var(--gl-surface);
   overflow: hidden;
-  transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 240ms var(--gl-ease-out),
+    border-color 240ms var(--gl-ease-out),
+    transform 260ms var(--gl-ease-out);
 }
 
 .tl-media-tile:hover {
-  background: #171b26;
+  background: var(--gl-surface-elevated);
+  border-color: var(--gl-border-strong);
+}
+
+/* Tactile glass pill helper matching reference segmented controls & HUD pills */
+.godlike-glass-pill {
+  border-radius: var(--gl-radius-pill);
+  background: var(--gl-glass-bg);
+  border: 1px solid var(--gl-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition:
+    border-color 200ms var(--gl-ease-out),
+    background-color 200ms var(--gl-ease-out),
+    transform 160ms var(--gl-ease-out);
+}
+
+.godlike-glass-pill:hover {
+  border-color: var(--gl-border-strong);
+}
+
+.godlike-glass-pill:active {
+  transform: scale(0.97);
 }
 
 [data-site-theme="red-white"] .godlike-card {

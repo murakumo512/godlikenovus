@@ -643,27 +643,23 @@ function PublicSiteInner({ data }: { data: SiteData }) {
               showDivider={!isFirstSection}
               className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8"
             >
-              <div className="max-w-6xl mx-auto">
-                <div className="godlike-card relative overflow-hidden rounded-lg p-6 sm:p-10 md:p-12">
-                  <div
-                    className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#E11D2E]/15 blur-3xl"
-                    aria-hidden="true"
-                  />
-                  <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-                    <div className="md:col-span-7 space-y-4">
+              <div className="max-w-7xl mx-auto">
+                <div className="godlike-card relative overflow-hidden p-7 sm:p-10 md:p-14">
+                  <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
+                    <div className="md:col-span-7 space-y-5">
                       {(hs.scrimBadge || "Tantang Tim Kami") && (
-                        <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#E11D2E]">
-                          <Swords className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1 text-xs font-medium text-zinc-300">
+                          <Swords className="w-3.5 h-3.5 text-[#f5c451]" />
                           {hs.scrimBadge || "Tantang Tim Kami"}
                         </span>
                       )}
-                      <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94]">
-                        {hs.scrimTitleWhite || "SCRIM"}{" "}
-                        <span className="text-[#E11D2E]">
-                          {hs.scrimTitleAccent || "REQUEST"}
+                      <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.02]">
+                        {hs.scrimTitleWhite || "Scrim"}{" "}
+                        <span className="text-[#f43f5e]">
+                          {hs.scrimTitleAccent || "Request"}
                         </span>
                       </h2>
-                      <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-xl">
+                      <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
                         {hs.scrimSubtitle ||
                           "Siap uji strategi dan mekanik tim kamu melawan skuad Godlike Novus? Pilih divisi, tentukan jadwal, dan kirim tantangan scrim sekarang."}
                       </p>
@@ -673,7 +669,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                           {data.games.map((g) => (
                             <span
                               key={g.id}
-                              className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider border border-white/15 bg-white/5 text-zinc-200"
+                              className="rounded-full px-3.5 py-1 text-xs font-medium border border-white/[0.10] bg-white/[0.03] text-zinc-300"
                             >
                               {g.name}
                             </span>
@@ -684,14 +680,14 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                       <div className="pt-2 flex flex-wrap items-center gap-3">
                         <Link
                           href="/status?tab=scrim"
-                          className="inline-flex items-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3.5 text-sm font-semibold transition"
+                          className="inline-flex items-center gap-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 active:scale-[0.97] px-7 py-3.5 text-sm font-semibold transition"
                         >
                           {hs.scrimButtonText || "Ajukan Scrim Request"}
                           <ArrowRight className="w-4 h-4" />
                         </Link>
                         <Link
                           href="/status?tab=scrim#history"
-                          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.10] text-zinc-200 hover:text-white px-5 py-3.5 text-sm font-semibold transition"
+                          className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-transparent hover:bg-white/[0.06] active:scale-[0.97] text-zinc-200 hover:text-white px-6 py-3.5 text-sm font-medium transition"
                         >
                           Lihat Riwayat Scrim
                         </Link>
@@ -702,7 +698,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                       <Link
                         href="/status?tab=scrim"
                         title={hs.scrimButtonText || "Ajukan Scrim Request"}
-                        className="group relative flex items-center justify-center w-48 h-48 sm:w-56 sm:h-56 rounded-2xl bg-[#12151e] p-6 transition"
+                        className="group relative flex items-center justify-center w-52 h-52 sm:w-60 sm:h-60 rounded-xl border border-white/[0.10] bg-[#1c181e] hover:border-white/[0.22] p-7 transition duration-300"
                       >
                         <img
                           src={assetUrl(hs.scrimImage || "/images/scrim-swords.svg")}
@@ -1481,8 +1477,9 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   return (
     <div
       data-site-theme={siteTheme}
-      className="relative min-h-screen bg-[#09090b] text-zinc-100 overflow-x-clip"
+      className="relative min-h-screen bg-[#0c0a0d] text-zinc-100 overflow-x-clip"
     >
+      <div className="godlike-grain-overlay" aria-hidden="true" />
       {/* Theme Background Layer */}
       {siteTheme === "red-white" ? (
         <div
