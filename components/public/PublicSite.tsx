@@ -44,6 +44,7 @@ import { StoreOrderModal } from "./StoreOrderModal";
 import { OrderStatusModal } from "./OrderStatusModal";
 import { ScrimRequestModal } from "./ScrimRequestModal";
 import { SponsorRollingStrip } from "./SponsorRollingStrip";
+import { EventsHorizontalShowcase } from "./EventsHorizontalShowcase";
 import { SocialIcon } from "./SocialIcon";
 import { KprPreloader } from "./KprPreloader";
 import {
@@ -861,18 +862,18 @@ function PublicSiteInner({ data }: { data: SiteData }) {
       case "gallery":
         return (
           <div key="gallery" className={topOffsetClass}>
-            <ScrollSection id="gallery" showDivider={!isFirstSection}>
-              <div className="py-10 sm:py-16 md:py-20 px-3.5 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-5 md:mb-10">
+            <section id="gallery" className="relative border-t border-white/[0.06]">
+              <div className="pt-12 sm:pt-16 pb-6 sm:pb-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
                   <div>
                     {hs.galleryBadge && (
-                      <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#E11D2E] block mb-1 sm:mb-2">
+                      <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#f5c451] block mb-1 sm:mb-2">
                         {hs.galleryBadge}
                       </span>
                     )}
                     <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94]">
                       {hs.galleryTitleWhite || "KEGIATAN &"}{" "}
-                      <span className="godlike-gradient-text">
+                      <span className="text-[#E11D2E]">
                         {hs.galleryTitleAccent || "TURNAMEN"}
                       </span>
                     </h2>
@@ -904,79 +905,23 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     ))}
                   </div>
                 </div>
-
-                <div className="flex flex-wrap justify-center gap-2 sm:gap-6">
-                  {filteredGallery.map((evt) => {
-                    const evtMedia = collectVisibleMediaList(
-                      evt.hiddenImages,
-                      evt.image,
-                      evt.images,
-                      evt.videoUrl
-                    );
-                    const totalPhotos = evtMedia.length;
-                    const hasVideo = evtMedia.some((u) => isAnyVideoUrl(u));
-                    return (
-                      <article
-                        key={evt.id}
-                        onClick={() => {
-                          setActiveEvent(evt);
-                          trackAnalytics({
-                            type: "media",
-                            mediaKey: `gallery:${evt.id}`,
-                            mediaLabel: evt.title,
-                            mediaCategory: "Gallery",
-                            mediaUrl: evt.image,
-                          });
-                        }}
-                        className="godlike-card group w-[calc(50%-0.25rem)] sm:w-[calc(33.333%-1rem)] cursor-pointer overflow-hidden rounded-md flex flex-col"
-                      >
-                        <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden bg-zinc-900">
-                          <SmartMedia
-                            src={evt.image}
-                            alt={evt.title}
-                            fit="contain-ambient"
-                            className="w-full h-full"
-                            imgClassName="group-hover:scale-[1.03] transition duration-500"
-                            mutedLoop
-                          />
-                          <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-                            {totalPhotos > 1 && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/20 px-2 py-0.5 text-[10px] font-semibold text-white">
-                                <Images className="w-3 h-3" />
-                                {totalPhotos}
-                              </span>
-                            )}
-                            {hasVideo && (
-                              <span className="inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/75 border border-white/20 text-white">
-                                <Play className="w-3 h-3 fill-white ml-0.5" />
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 sm:p-4 border-t border-white/8 flex-1 flex flex-col">
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] sm:text-xs text-zinc-400 mb-1">
-                            <span className="font-semibold uppercase tracking-wider text-[#E11D2E] leading-snug break-words">
-                              {evt.category}
-                            </span>
-                            <span className="hidden sm:inline">·</span>
-                            <span className="hidden sm:inline leading-snug">
-                              {evt.date}
-                            </span>
-                          </div>
-                          <h3 className="font-display text-sm sm:text-xl font-bold uppercase text-white leading-snug break-words group-hover:text-[#E11D2E] transition">
-                            {evt.title}
-                          </h3>
-                          <p className="hidden sm:line-clamp-2 text-xs text-zinc-400 mt-1 leading-relaxed">
-                            {evt.description}
-                          </p>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
               </div>
-            </ScrollSection>
+
+              {/* Pinned Scroll-Linked Horizontal Wipe Showcase for Godlike Events */}
+              <EventsHorizontalShowcase
+                events={filteredGallery}
+                onSelectEvent={(evt) => {
+                  setActiveEvent(evt);
+                  trackAnalytics({
+                    type: "media",
+                    mediaKey: `gallery:${evt.id}`,
+                    mediaLabel: evt.title,
+                    mediaCategory: "Gallery",
+                    mediaUrl: evt.image,
+                  });
+                }}
+              />
+            </section>
           </div>
         );
 
@@ -1536,7 +1481,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   return (
     <div
       data-site-theme={siteTheme}
-      className="relative min-h-screen bg-[#09090b] text-zinc-100 overflow-x-hidden"
+      className="relative min-h-screen bg-[#09090b] text-zinc-100 overflow-x-clip"
     >
       {/* Theme Background Layer */}
       {siteTheme === "red-white" ? (
