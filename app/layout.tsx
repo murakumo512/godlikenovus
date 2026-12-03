@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Barlow_Condensed } from "next/font/google";
+import { Inter, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const barlow = Barlow_Condensed({
@@ -31,7 +31,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${jakarta.variable} ${barlow.variable} antialiased`}
+      className={`${inter.variable} ${barlow.variable} antialiased`}
     >
       <body className="min-h-screen bg-[#0a0a0c] text-zinc-100 font-sans selection:bg-[#E11D2E] selection:text-white">
         {children}

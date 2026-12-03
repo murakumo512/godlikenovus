@@ -1,15 +1,29 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
+  body {
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+  }
   html.lenis,
   html.lenis body {
     height: auto;
   }
+}
+
+/* Team Liquid-style natural tight UI typography (removes robotic wide-tracked AI small text) */
+[data-site-theme] .tracking-wider,
+[data-site-theme] .tracking-widest,
+[data-site-theme] [class*="tracking-[0.1"],
+[data-site-theme] [class*="tracking-[0.2"] {
+  letter-spacing: 0.025em !important;
 }
 
 .lenis.lenis-smooth {
