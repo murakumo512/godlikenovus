@@ -53,6 +53,7 @@ export async function createStoreOrder(input: {
   customerPhone: string;
   address: string;
   notes: string;
+  customAnswers?: StoreOrder["customAnswers"];
 }): Promise<StoreOrder> {
   const orders = await readJsonArray<StoreOrder>(ORDERS_FILE);
   const now = new Date().toISOString();
@@ -70,6 +71,9 @@ export async function createStoreOrder(input: {
     customerPhone: input.customerPhone.trim(),
     address: input.address.trim(),
     notes: (input.notes || "-").trim(),
+    customAnswers: Array.isArray(input.customAnswers)
+      ? input.customAnswers
+      : undefined,
     status: "pending",
     adminNote: "",
     createdAt: now,
@@ -217,6 +221,7 @@ export async function createTournamentRegistration(input: {
   role2?: string;
   agreementsAccepted?: string[];
   proofs?: { label: string; url: string }[];
+  customAnswers?: TournamentRegistration["customAnswers"];
   members: string;
   notes: string;
 }): Promise<TournamentRegistration> {
@@ -240,6 +245,9 @@ export async function createTournamentRegistration(input: {
       ? input.agreementsAccepted
       : undefined,
     proofs: Array.isArray(input.proofs) ? input.proofs : undefined,
+    customAnswers: Array.isArray(input.customAnswers)
+      ? input.customAnswers
+      : undefined,
     members: (input.members || "-").trim(),
     notes: (input.notes || "-").trim(),
     status: "pending",

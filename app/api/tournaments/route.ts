@@ -80,26 +80,25 @@ export async function POST(request: Request) {
       role2?: string;
       agreementsAccepted?: string[];
       proofs?: { label: string; url: string }[];
+      customAnswers?: {
+        label: string;
+        value: string;
+        type?: "text" | "tel" | "textarea" | "radio" | "checkbox" | "file";
+      }[];
       members?: string;
       notes?: string;
     };
     const isSolo = body.registrationType === "solo";
-    const resolvedTeamName = isSolo
-      ? body.nickname || body.captainName || ""
-      : body.teamName || "";
-    if (
-      !body.tournamentId ||
-      !body.tournamentTitle ||
-      !resolvedTeamName ||
-      !body.captainName ||
-      !body.captainPhone
-    ) {
+    const resolvedTeamName =
+      (isSolo ? body.nickname || body.captainName : body.teamName) ||
+      body.customAnswers?.[0]?.value ||
+      "Peserta";
+    const resolvedCaptainName =
+      body.captainName || resolvedTeamName;
+    const resolvedCaptainPhone = body.captainPhone || "-";
+    if (!body.tournamentId || !body.tournamentTitle) {
       return NextResponse.json(
-        {
-          error: isSolo
-            ? "Nama player, nickname, dan nomor WhatsApp wajib diisi."
-            : "Nama tim, nama kapten, dan nomor WhatsApp wajib diisi.",
-        },
+        { error: "Data tournament tidak valid." },
         { status: 400 }
       );
     }
@@ -109,14 +108,15 @@ export async function POST(request: Request) {
       game: body.game || "Esports",
       registrationType: isSolo ? "solo" : "team",
       teamName: resolvedTeamName,
-      captainName: body.captainName,
-      captainPhone: body.captainPhone,
+      captainName: resolvedCaptainName,
+      captainPhone: resolvedCaptainPhone,
       nickname: body.nickname,
       uid: body.uid,
       role1: body.role1,
       role2: body.role2,
       agreementsAccepted: body.agreementsAccepted,
       proofs: body.proofs,
+      customAnswers: body.customAnswers,
       members: body.members || "-",
       notes: body.notes || "-",
     });

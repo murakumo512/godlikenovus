@@ -39,6 +39,25 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+export type CustomFieldType =
+  | "text"
+  | "tel"
+  | "textarea"
+  | "radio"
+  | "checkbox"
+  | "file";
+
+export interface FormFieldConfig {
+  id: string;
+  label: string;
+  placeholder?: string;
+  helper?: string;
+  type: CustomFieldType;
+  required?: boolean;
+  options?: string[];
+  enabled?: boolean;
+}
+
 export interface StoreOrder {
   id: string;
   orderCode: string;
@@ -52,6 +71,7 @@ export interface StoreOrder {
   customerPhone: string;
   address: string;
   notes: string;
+  customAnswers?: { label: string; value: string; type?: CustomFieldType }[];
   status: OrderStatus;
   adminNote?: string;
   createdAt: string;
@@ -122,6 +142,7 @@ export interface TournamentItem {
   roles?: string[];
   agreements?: string[];
   proofUploads?: TournamentProofRequirement[];
+  customFields?: FormFieldConfig[];
   enabled?: boolean;
   bracket?: TournamentBracket;
 }
@@ -142,6 +163,7 @@ export interface TournamentRegistration {
   role2?: string;
   agreementsAccepted?: string[];
   proofs?: { label: string; url: string }[];
+  customAnswers?: { label: string; value: string; type?: CustomFieldType }[];
   members: string;
   notes: string;
   status: TournamentRegistrationStatus;
@@ -289,6 +311,7 @@ export interface StoreProduct {
   inStock: boolean;
   hideSizeField?: boolean;
   hideNotesField?: boolean;
+  customFields?: FormFieldConfig[];
 }
 
 export interface SponsorItem {
@@ -541,4 +564,5 @@ export interface SiteData {
   scrimContacts?: ScrimContact[];
   heroHighlights?: HeroHighlightSlide[];
   tournaments?: TournamentItem[];
+  storeFormFields?: FormFieldConfig[];
 }

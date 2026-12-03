@@ -71,6 +71,11 @@ export async function POST(request: Request) {
       customerPhone?: string;
       address?: string;
       notes?: string;
+      customAnswers?: {
+        label: string;
+        value: string;
+        type?: "text" | "tel" | "textarea" | "radio" | "checkbox" | "file";
+      }[];
     };
     if (!body.productName || !body.customerName || !body.customerPhone) {
       return NextResponse.json(
@@ -88,6 +93,7 @@ export async function POST(request: Request) {
       customerPhone: body.customerPhone,
       address: body.address || "-",
       notes: body.notes || "-",
+      customAnswers: body.customAnswers,
     });
     return NextResponse.json({ order });
   } catch {

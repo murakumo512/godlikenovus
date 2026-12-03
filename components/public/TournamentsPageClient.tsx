@@ -13,12 +13,9 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import {
-  SiteData,
-  TournamentItem,
-  TournamentProofRequirement,
-} from "@/lib/types";
+import { FormFieldConfig, SiteData, TournamentItem } from "@/lib/types";
 import { assetUrl, BASE_PATH } from "@/lib/base-path";
+import { resolveTournamentFormFields } from "@/lib/form-presets";
 import { trackAnalytics } from "@/lib/analytics-client";
 import {
   LightboxMediaItem,
@@ -27,40 +24,6 @@ import {
 } from "./MediaDisplay";
 import { OrderStatusModal } from "./OrderStatusModal";
 import { SmoothScrollProvider } from "./SmoothScroll";
-
-const DEFAULT_SOLO_ROLES = [
-  "Midlane",
-  "Jungle",
-  "Clashlane",
-  "Roam",
-  "Farmlane",
-];
-
-const DEFAULT_SOLO_AGREEMENTS = [
-  "Saya siap dikeluarkan dari grup Godlike apabila melakukan ninja.",
-  "Saya siap dikeluarkan apabila membuat drama di dalam komunitas.",
-];
-
-const DEFAULT_SOLO_PROOFS: TournamentProofRequirement[] = [
-  {
-    id: "ss-guild",
-    label: "Bukti Join Guild In-Game Godlike",
-    helper: "Kode Guild In-Game: 184913",
-    required: true,
-  },
-  {
-    id: "ss-tiktok-jma",
-    label: "Bukti Follow TikTok JMA",
-    helper: "Format JPG/PNG, maks. 10 MB",
-    required: true,
-  },
-  {
-    id: "ss-tiktok-godlike",
-    label: "Bukti Follow TikTok Godlikenovus",
-    helper: "Format JPG/PNG, maks. 10 MB",
-    required: true,
-  },
-];
 
 const STATUS_META: Record<
   TournamentItem["status"],
@@ -90,7 +53,6 @@ const STATUS_META: Record<
 
 function formatSentenceLabel(raw: string): string {
   const trimmed = raw.trim();
-  // Keep short acronyms / mixed case as-is; soften screaming long ALL-CAPS labels
   if (trimmed.length > 14 && trimmed === trimmed.toUpperCase()) {
     return trimmed
       .toLowerCase()
@@ -131,57 +93,24 @@ export function TournamentsPageClient({
     "desc"
   );
 
-  // Team form state
-  const [teamName, setTeamName] = useState("");
-  const [captainName, setCaptainName] = useState("");
-  const [captainPhone, setCaptainPhone] = useState("");
-  const [members, setMembers] = useState("");
-  const [notes, setNotes] = useState("");
-
-  // Solo form state
-  const [nickname, setNickname] = useState("");
-  const [uid, setUid] = useState("");
-  const [role1, setRole1] = useState("");
-  const [role2, setRole2] = useState("");
-  const [agreedMap, setAgreedMap] = useState<Record<number, boolean>>({});
-  const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
-  const [uploadingProofId, setUploadingProofId] = useState<string | null>(null);
-
+  // Dynamic values keyed by FormFieldConfig.id
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [submittedReg, setSubmittedReg] = useState<{
     regCode: string;
-    isSolo: boolean;
-    teamName: string;
-    captainName: string;
-    captainPhone: string;
-    nickname?: string;
-    uid?: string;
-    role1?: string;
-    role2?: string;
-    members: string;
-    notes: string;
-    proofCount: number;
+    answers: { label: string; value: string; type: FormFieldConfig["type"] }[];
     tournament: TournamentItem;
   } | null>(null);
 
   const active =
     tournaments.find((t) => t.id === selectedId) || tournaments[0] || null;
+  const activeFields: FormFieldConfig[] = active
+    ? resolveTournamentFormFields(active)
+    : [];
   const isSoloMode = active?.registrationType === "solo";
-
-  const rolesList =
-    active?.roles && active.roles.length > 0
-      ? active.roles
-      : DEFAULT_SOLO_ROLES;
-  const agreementsList =
-    active?.agreements && active.agreements.length > 0
-      ? active.agreements
-      : DEFAULT_SOLO_AGREEMENTS;
-  const proofRequirements =
-    active?.proofUploads && active.proofUploads.length > 0
-      ? active.proofUploads
-      : DEFAULT_SOLO_PROOFS;
 
   useEffect(() => {
     fetch(`${BASE_PATH}/api/tournaments?counts=1`)
@@ -195,17 +124,7 @@ export function TournamentsPageClient({
   const resetForm = () => {
     setSubmittedReg(null);
     setErrorMsg("");
-    setTeamName("");
-    setCaptainName("");
-    setCaptainPhone("");
-    setMembers("");
-    setNotes("");
-    setNickname("");
-    setUid("");
-    setRole1("");
-    setRole2("");
-    setAgreedMap({});
-    setProofUrls({});
+    setValues({});
   };
 
   const navbarLogo = data.branding.navbarLogo || data.branding.logoWhite;
@@ -219,8 +138,8 @@ export function TournamentsPageClient({
     registeredCount >= (active?.maxSlots || 0);
   const canRegister = active?.status === "open" && !isFull;
 
-  const handleUploadProof = async (proofId: string, file: File) => {
-    setUploadingProofId(proofId);
+  const handleUploadFile = async (fieldId: string, file: File) => {
+    setUploadingFieldId(fieldId);
     setErrorMsg("");
     try {
       const fd = new FormData();
@@ -234,11 +153,11 @@ export function TournamentsPageClient({
         setErrorMsg(json.error || "Gagal mengunggah screenshot.");
         return;
       }
-      setProofUrls((prev) => ({ ...prev, [proofId]: json.url! }));
+      setValues((prev) => ({ ...prev, [fieldId]: json.url! }));
     } catch {
-      setErrorMsg("Gagal mengunggah screenshot. Periksa koneksi internet.");
+      setErrorMsg("Gagal mengunggah file. Periksa koneksi internet.");
     } finally {
-      setUploadingProofId(null);
+      setUploadingFieldId(null);
     }
   };
 
@@ -247,22 +166,23 @@ export function TournamentsPageClient({
     if (!active) return;
     setErrorMsg("");
 
-    if (isSoloMode) {
-      if (!role1 || !role2) {
-        setErrorMsg("Pilih Role 1 dan Role 2 terlebih dahulu.");
-        return;
-      }
-      for (let i = 0; i < agreementsList.length; i++) {
-        if (!agreedMap[i]) {
-          setErrorMsg("Centang seluruh pernyataan komitmen sebelum mengirim.");
+    for (const f of activeFields) {
+      const val = (values[f.id] || "").trim();
+      if (f.required) {
+        if (f.type === "checkbox" && val !== "YA") {
+          setErrorMsg(`Wajib mencentang: ${formatSentenceLabel(f.label)}`);
           return;
         }
-      }
-      for (const req of proofRequirements) {
-        if (req.required !== false && !proofUrls[req.id]) {
-          setErrorMsg(
-            `Lampirkan screenshot: ${formatSentenceLabel(req.label)}`
-          );
+        if (f.type === "file" && !val) {
+          setErrorMsg(`Wajib melampirkan: ${formatSentenceLabel(f.label)}`);
+          return;
+        }
+        if (f.type === "radio" && !val) {
+          setErrorMsg(`Wajib memilih: ${formatSentenceLabel(f.label)}`);
+          return;
+        }
+        if (!val) {
+          setErrorMsg(`Wajib mengisi: ${formatSentenceLabel(f.label)}`);
           return;
         }
       }
@@ -270,11 +190,46 @@ export function TournamentsPageClient({
 
     setSubmitting(true);
     try {
-      const proofsPayload = isSoloMode
-        ? proofRequirements
-            .filter((r) => Boolean(proofUrls[r.id]))
-            .map((r) => ({ label: r.label, url: proofUrls[r.id] }))
-        : undefined;
+      const answers = activeFields.map((f) => ({
+        label: formatSentenceLabel(f.label),
+        value: (values[f.id] || "").trim() || "-",
+        type: f.type,
+      }));
+
+      const proofs = activeFields
+        .filter((f) => f.type === "file" && values[f.id])
+        .map((f) => ({
+          label: formatSentenceLabel(f.label),
+          url: values[f.id],
+        }));
+
+      const findByIdOrLabel = (re: RegExp) => {
+        const found = activeFields.find(
+          (f) => re.test(f.id) || re.test(f.label)
+        );
+        return found ? (values[found.id] || "").trim() : "";
+      };
+
+      const captainName =
+        findByIdOrLabel(/player_name|captain_name|nama\s*(player|kapten)/i) ||
+        answers.find((a) => a.type === "text")?.value ||
+        "Peserta";
+      const nickname = findByIdOrLabel(/nickname|ign/i);
+      const teamName =
+        findByIdOrLabel(/team_name|nama\s*tim/i) || nickname || captainName;
+      const captainPhone =
+        findByIdOrLabel(/whatsapp|wa|telp|phone/i) ||
+        answers.find((a) => a.type === "tel")?.value ||
+        "-";
+      const uid = findByIdOrLabel(/uid/i);
+      const role1 = findByIdOrLabel(/role\s*1|role1/i);
+      const role2 = findByIdOrLabel(/role\s*2|role2/i);
+      const members =
+        findByIdOrLabel(/members|pemain|roster/i) ||
+        (isSoloMode
+          ? `Nickname: ${nickname || "-"} | UID: ${uid || "-"} | Role: ${role1 || "-"}/${role2 || "-"}`
+          : "-");
+      const notes = findByIdOrLabel(/notes|catatan/i) || "-";
 
       const res = await fetch(`${BASE_PATH}/api/tournaments`, {
         method: "POST",
@@ -284,19 +239,17 @@ export function TournamentsPageClient({
           tournamentTitle: active.title,
           game: active.game,
           registrationType: isSoloMode ? "solo" : "team",
-          teamName: isSoloMode ? nickname || captainName : teamName,
+          teamName,
           captainName,
           captainPhone,
-          nickname: isSoloMode ? nickname : undefined,
-          uid: isSoloMode ? uid : undefined,
-          role1: isSoloMode ? role1 : undefined,
-          role2: isSoloMode ? role2 : undefined,
-          agreementsAccepted: isSoloMode ? agreementsList : undefined,
-          proofs: proofsPayload,
-          members: isSoloMode
-            ? `Nickname: ${nickname} | UID: ${uid} | Role 1: ${role1} | Role 2: ${role2}`
-            : members || "-",
-          notes: notes || "-",
+          nickname: nickname || undefined,
+          uid: uid || undefined,
+          role1: role1 || undefined,
+          role2: role2 || undefined,
+          proofs,
+          customAnswers: answers,
+          members,
+          notes,
         }),
       });
       const json = (await res.json()) as {
@@ -309,17 +262,7 @@ export function TournamentsPageClient({
       }
       setSubmittedReg({
         regCode: json.registration.regCode,
-        isSolo: isSoloMode,
-        teamName: isSoloMode ? nickname || captainName : teamName,
-        captainName,
-        captainPhone,
-        nickname,
-        uid,
-        role1,
-        role2,
-        members: members || "-",
-        notes: notes || "-",
-        proofCount: proofsPayload?.length || 0,
+        answers,
         tournament: active,
       });
       setCounts((prev) => ({
@@ -345,39 +288,25 @@ export function TournamentsPageClient({
     const cleanNumber = rawWa.replace(/[^0-9]/g, "");
     if (!cleanNumber) return;
 
-    const lines = submittedReg.isSolo
-      ? [
-          "*PENDAFTARAN SOLO TOURNAMENT GODLIKE NOVUS*",
-          "==============================",
-          `Kode Pendaftaran: *${submittedReg.regCode}*`,
-          `Event: ${submittedReg.tournament.title}`,
-          `Game: ${submittedReg.tournament.game}`,
-          "------------------------------",
-          `Nama Player: ${submittedReg.captainName}`,
-          `Nickname: ${submittedReg.nickname || "-"}`,
-          `No UID: ${submittedReg.uid || "-"}`,
-          `No. WA Aktif: ${submittedReg.captainPhone}`,
-          `Role 1: ${submittedReg.role1 || "-"}`,
-          `Role 2: ${submittedReg.role2 || "-"}`,
-          `Bukti SS Terupload: ${submittedReg.proofCount} file`,
-          "==============================",
-          "Mohon verifikasi pendaftaran saya. Terima kasih!",
-        ]
-      : [
-          "*PENDAFTARAN TOURNAMENT GODLIKE NOVUS*",
-          "==============================",
-          `Kode Pendaftaran: *${submittedReg.regCode}*`,
-          `Tournament: ${submittedReg.tournament.title}`,
-          `Game: ${submittedReg.tournament.game}`,
-          "------------------------------",
-          `Nama Tim: ${submittedReg.teamName}`,
-          `Kapten / PIC: ${submittedReg.captainName}`,
-          `No. WhatsApp: ${submittedReg.captainPhone}`,
-          `Daftar Roster / IGN:\n${submittedReg.members}`,
-          `Catatan: ${submittedReg.notes}`,
-          "==============================",
-          "Mohon konfirmasi pendaftaran tim kami. Terima kasih!",
-        ];
+    const detailLines = submittedReg.answers
+      .filter((a) => a.type !== "file")
+      .map((a) => `${a.label}: ${a.value}`);
+    const proofCount = submittedReg.answers.filter(
+      (a) => a.type === "file" && a.value !== "-"
+    ).length;
+
+    const lines = [
+      "*PENDAFTARAN TOURNAMENT GODLIKE NOVUS*",
+      "==============================",
+      `Kode Pendaftaran: *${submittedReg.regCode}*`,
+      `Event: ${submittedReg.tournament.title}`,
+      `Game: ${submittedReg.tournament.game}`,
+      "------------------------------",
+      ...detailLines,
+      ...(proofCount > 0 ? [`Bukti Screenshot Terlampir: ${proofCount} file`] : []),
+      "==============================",
+      "Mohon verifikasi pendaftaran kami. Terima kasih!",
+    ];
 
     window.open(
       `https://wa.me/${cleanNumber}?text=${encodeURIComponent(
@@ -463,7 +392,7 @@ export function TournamentsPageClient({
         </header>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-20 space-y-8">
-          {/* Clean Breadcrumb (Team Liquid Product/Event Page Style) */}
+          {/* Clean Breadcrumb */}
           <nav className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
             <Link href="/" className="hover:text-white transition">
               Home
@@ -499,7 +428,6 @@ export function TournamentsPageClient({
             </div>
           ) : (
             <>
-              {/* Clean Team Liquid Pill Selector when > 1 tournament */}
               {tournaments.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar border-b border-white/[0.06]">
                   {tournaments.map((t) => {
@@ -525,7 +453,6 @@ export function TournamentsPageClient({
                 </div>
               )}
 
-              {/* Editorial 2-Column Layout (Zero Nested Card Clutter) */}
               {active && (
                 <motion.div
                   key={active.id}
@@ -536,7 +463,6 @@ export function TournamentsPageClient({
                 >
                   {/* Left: Poster Showcase + Hairline Specs + Accordions */}
                   <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-                    {/* Frameless Matte Studio Tile */}
                     <div
                       onClick={() => {
                         if (active.posterImage) {
@@ -579,7 +505,6 @@ export function TournamentsPageClient({
                       )}
                     </div>
 
-                    {/* Title + Status */}
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-xs font-medium">
                         <span
@@ -608,7 +533,6 @@ export function TournamentsPageClient({
                       </h1>
                     </div>
 
-                    {/* Clean Hairline Spec List (No Box Clutter) */}
                     <div className="divide-y divide-white/[0.07] border-y border-white/[0.07] text-sm">
                       <div className="py-3 flex items-center justify-between gap-4">
                         <span className="text-zinc-400">Prize Pool</span>
@@ -648,7 +572,9 @@ export function TournamentsPageClient({
                       )}
                       {active.maxSlots && active.maxSlots > 0 && (
                         <div className="py-3 flex items-center justify-between gap-4">
-                          <span className="text-zinc-400">Peserta Terdaftar</span>
+                          <span className="text-zinc-400">
+                            Peserta Terdaftar
+                          </span>
                           <span className="text-zinc-200 font-medium">
                             {registeredCount} / {active.maxSlots}
                           </span>
@@ -656,7 +582,6 @@ export function TournamentsPageClient({
                       )}
                     </div>
 
-                    {/* Team Liquid-style Clean Accordions */}
                     <div className="divide-y divide-white/[0.07] border-b border-white/[0.07]">
                       {active.description && (
                         <div>
@@ -748,7 +673,7 @@ export function TournamentsPageClient({
                     </div>
                   </div>
 
-                  {/* Right: Clean Frameless Editorial Form */}
+                  {/* Right: 100% Dynamic Editorial Registration Form */}
                   <div className="lg:col-span-7 space-y-7">
                     <div className="border-b border-white/[0.07] pb-5">
                       <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
@@ -845,234 +770,67 @@ export function TournamentsPageClient({
                           </button>
                         </div>
                       </motion.div>
-                    ) : isSoloMode ? (
-                      /* CLEAN EDITORIAL SOLO FORM */
-                      <form onSubmit={handleSubmit} className="space-y-6">
+                    ) : (
+                      <form onSubmit={handleSubmit} className="space-y-5">
                         {errorMsg && (
                           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
                             {errorMsg}
                           </div>
                         )}
 
-                        {/* Identity Fields */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              Nama Player
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={captainName}
-                              onChange={(e) => setCaptainName(e.target.value)}
-                              placeholder="Nama lengkap"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              Nickname Player (IGN)
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={nickname}
-                              onChange={(e) => setNickname(e.target.value)}
-                              placeholder="Nickname di dalam game"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                        </div>
+                        {activeFields.map((field) => {
+                          const label = formatSentenceLabel(field.label);
+                          const val = values[field.id] || "";
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              No. UID Player
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={uid}
-                              onChange={(e) => setUid(e.target.value)}
-                              placeholder="Contoh: 1234567890"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              Nomor WhatsApp Aktif
-                            </label>
-                            <input
-                              type="tel"
-                              required
-                              value={captainPhone}
-                              onChange={(e) => setCaptainPhone(e.target.value)}
-                              placeholder="0812xxxxxxxx"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Role Selectors (Team Liquid White Active Pill Style) */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2.5">
-                              Role Utama (Role 1)
-                            </label>
-                            <div className="flex flex-wrap gap-2">
-                              {rolesList.map((r) => (
-                                <button
-                                  key={`r1-${r}`}
-                                  type="button"
-                                  onClick={() => setRole1(r)}
-                                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                                    role1 === r
-                                      ? "bg-white text-zinc-950"
-                                      : "bg-[#11131a] border border-white/[0.08] text-zinc-300 hover:border-white/25 hover:text-white"
-                                  }`}
-                                >
-                                  {formatSentenceLabel(r)}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2.5">
-                              Role Cadangan (Role 2)
-                            </label>
-                            <div className="flex flex-wrap gap-2">
-                              {rolesList.map((r) => (
-                                <button
-                                  key={`r2-${r}`}
-                                  type="button"
-                                  onClick={() => setRole2(r)}
-                                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                                    role2 === r
-                                      ? "bg-white text-zinc-950"
-                                      : "bg-[#11131a] border border-white/[0.08] text-zinc-300 hover:border-white/25 hover:text-white"
-                                  }`}
-                                >
-                                  {formatSentenceLabel(r)}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Screenshot Proofs (Clean Flat Rows) */}
-                        <div className="space-y-3 pt-2 border-t border-white/[0.07]">
-                          <div className="pt-2">
-                            <h3 className="text-sm font-semibold text-white">
-                              Lampiran Bukti Persyaratan
-                            </h3>
-                            <p className="text-xs text-zinc-400 mt-0.5">
-                              Unggah screenshot sesuai persyaratan di bawah ini.
-                            </p>
-                          </div>
-
-                          <div className="space-y-2.5">
-                            {proofRequirements.map((req) => {
-                              const uploaded = proofUrls[req.id];
-                              const isUploading = uploadingProofId === req.id;
-                              return (
-                                <div
-                                  key={req.id}
-                                  className="rounded-xl bg-[#11131a] border border-white/[0.07] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                                >
-                                  <div className="min-w-0">
-                                    <div className="text-sm font-medium text-zinc-100">
-                                      {formatSentenceLabel(req.label)}
-                                    </div>
-                                    {req.helper && (
-                                      <div className="text-xs text-zinc-400 mt-0.5">
-                                        {formatSentenceLabel(req.helper)}
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {uploaded ? (
-                                    <div className="flex items-center gap-3 shrink-0">
-                                      <img
-                                        src={assetUrl(uploaded)}
-                                        alt={req.label}
-                                        onClick={() =>
-                                          setLightboxItem({
-                                            url: uploaded,
-                                            items: [uploaded],
-                                            initialIndex: 0,
-                                            title: formatSentenceLabel(
-                                              req.label
-                                            ),
-                                          })
-                                        }
-                                        className="w-11 h-11 rounded-lg object-contain bg-black border border-white/10 cursor-zoom-in"
-                                      />
-                                      <span className="text-xs font-medium text-emerald-400">
-                                        Terlampir
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setProofUrls((prev) => {
-                                            const copy = { ...prev };
-                                            delete copy[req.id];
-                                            return copy;
-                                          })
-                                        }
-                                        className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-white/[0.05] transition cursor-pointer"
-                                        title="Hapus & ganti"
-                                      >
-                                        <Trash2 className="w-4 h-4" />
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <label className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-4 py-2 text-xs font-semibold text-white transition cursor-pointer shrink-0">
-                                      {isUploading ? (
-                                        <>
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                          Mengunggah...
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Upload className="w-3.5 h-3.5" />
-                                          Pilih File
-                                        </>
-                                      )}
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        disabled={isUploading}
-                                        onChange={(e) => {
-                                          const f = e.target.files?.[0];
-                                          if (f) handleUploadProof(req.id, f);
-                                          e.target.value = "";
-                                        }}
-                                        className="hidden"
-                                      />
-                                    </label>
+                          if (field.type === "radio") {
+                            return (
+                              <div key={field.id}>
+                                <label className="block text-sm font-medium text-zinc-200 mb-2">
+                                  {label}
+                                  {field.required && (
+                                    <span className="text-zinc-500 ml-1">*</span>
                                   )}
+                                </label>
+                                {field.helper && (
+                                  <p className="text-xs text-zinc-400 mb-2">
+                                    {field.helper}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap gap-2">
+                                  {(field.options || []).map((opt) => (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() =>
+                                        setValues((prev) => ({
+                                          ...prev,
+                                          [field.id]: opt,
+                                        }))
+                                      }
+                                      className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                                        val === opt
+                                          ? "bg-white text-zinc-950"
+                                          : "bg-[#11131a] border border-white/[0.08] text-zinc-300 hover:border-white/25 hover:text-white"
+                                      }`}
+                                    >
+                                      {formatSentenceLabel(opt)}
+                                    </button>
+                                  ))}
                                 </div>
-                              );
-                            })}
-                          </div>
-                        </div>
+                              </div>
+                            );
+                          }
 
-                        {/* Clean Checkboxes for Commitments */}
-                        <div className="space-y-3 pt-2 border-t border-white/[0.07]">
-                          <div className="pt-2 text-sm font-semibold text-white">
-                            Pernyataan Komitmen
-                          </div>
-                          {agreementsList.map((agr, idx) => {
-                            const checked = Boolean(agreedMap[idx]);
+                          if (field.type === "checkbox") {
+                            const checked = val === "YA";
                             return (
                               <button
-                                key={idx}
+                                key={field.id}
                                 type="button"
                                 onClick={() =>
-                                  setAgreedMap((prev) => ({
+                                  setValues((prev) => ({
                                     ...prev,
-                                    [idx]: !checked,
+                                    [field.id]: checked ? "" : "YA",
                                   }))
                                 }
                                 className="w-full text-left flex items-start gap-3 py-1.5 group cursor-pointer"
@@ -1089,17 +847,167 @@ export function TournamentsPageClient({
                                   )}
                                 </span>
                                 <span className="text-sm text-zinc-300 group-hover:text-white transition leading-snug">
-                                  {formatSentenceLabel(agr)}
+                                  {label}
+                                  {field.helper && (
+                                    <span className="block text-xs text-zinc-500 mt-0.5">
+                                      {field.helper}
+                                    </span>
+                                  )}
                                 </span>
                               </button>
                             );
-                          })}
-                        </div>
+                          }
+
+                          if (field.type === "file") {
+                            const isUploading = uploadingFieldId === field.id;
+                            return (
+                              <div
+                                key={field.id}
+                                className="rounded-xl bg-[#11131a] border border-white/[0.07] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-zinc-100">
+                                    {label}
+                                    {field.required && (
+                                      <span className="text-zinc-500 ml-1">
+                                        *
+                                      </span>
+                                    )}
+                                  </div>
+                                  {field.helper && (
+                                    <div className="text-xs text-zinc-400 mt-0.5">
+                                      {field.helper}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {val ? (
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    <img
+                                      src={assetUrl(val)}
+                                      alt={label}
+                                      onClick={() =>
+                                        setLightboxItem({
+                                          url: val,
+                                          items: [val],
+                                          initialIndex: 0,
+                                          title: label,
+                                        })
+                                      }
+                                      className="w-11 h-11 rounded-lg object-contain bg-black border border-white/10 cursor-zoom-in"
+                                    />
+                                    <span className="text-xs font-medium text-emerald-400">
+                                      Terlampir
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setValues((prev) => ({
+                                          ...prev,
+                                          [field.id]: "",
+                                        }))
+                                      }
+                                      className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-white/[0.05] transition cursor-pointer"
+                                      title="Hapus & ganti"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <label className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-4 py-2 text-xs font-semibold text-white transition cursor-pointer shrink-0">
+                                    {isUploading ? (
+                                      <>
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        Mengunggah...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Upload className="w-3.5 h-3.5" />
+                                        Pilih File
+                                      </>
+                                    )}
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      disabled={isUploading}
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleUploadFile(field.id, f);
+                                        e.target.value = "";
+                                      }}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          if (field.type === "textarea") {
+                            return (
+                              <div key={field.id}>
+                                <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                                  {label}
+                                  {field.required && (
+                                    <span className="text-zinc-500 ml-1">*</span>
+                                  )}
+                                </label>
+                                {field.helper && (
+                                  <p className="text-xs text-zinc-400 mb-1.5">
+                                    {field.helper}
+                                  </p>
+                                )}
+                                <textarea
+                                  rows={4}
+                                  required={Boolean(field.required)}
+                                  value={val}
+                                  onChange={(e) =>
+                                    setValues((prev) => ({
+                                      ...prev,
+                                      [field.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder={field.placeholder || ""}
+                                  className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
+                                />
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div key={field.id}>
+                              <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                                {label}
+                                {field.required && (
+                                  <span className="text-zinc-500 ml-1">*</span>
+                                )}
+                              </label>
+                              {field.helper && (
+                                <p className="text-xs text-zinc-400 mb-1.5">
+                                  {field.helper}
+                                </p>
+                              )}
+                              <input
+                                type={field.type === "tel" ? "tel" : "text"}
+                                required={Boolean(field.required)}
+                                value={val}
+                                onChange={(e) =>
+                                  setValues((prev) => ({
+                                    ...prev,
+                                    [field.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder={field.placeholder || ""}
+                                className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
+                              />
+                            </div>
+                          );
+                        })}
 
                         <div className="pt-2">
                           <button
                             type="submit"
-                            disabled={submitting || Boolean(uploadingProofId)}
+                            disabled={submitting || Boolean(uploadingFieldId)}
                             className="w-full rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 disabled:opacity-50 py-3.5 px-6 text-sm font-semibold transition cursor-pointer"
                           >
                             {submitting
@@ -1107,96 +1015,6 @@ export function TournamentsPageClient({
                               : "Kirim Pendaftaran"}
                           </button>
                         </div>
-                      </form>
-                    ) : (
-                      /* CLEAN EDITORIAL TEAM 5v5 FORM */
-                      <form onSubmit={handleSubmit} className="space-y-5">
-                        {errorMsg && (
-                          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-                            {errorMsg}
-                          </div>
-                        )}
-
-                        <div>
-                          <label className="block text-sm font-medium text-zinc-200 mb-2">
-                            Nama Tim
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={teamName}
-                            onChange={(e) => setTeamName(e.target.value)}
-                            placeholder="Contoh: Godlike Academy"
-                            className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              Nama Kapten / PIC
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={captainName}
-                              onChange={(e) => setCaptainName(e.target.value)}
-                              placeholder="Nama lengkap / IGN"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-zinc-200 mb-2">
-                              Nomor WhatsApp Kapten
-                            </label>
-                            <input
-                              type="tel"
-                              required
-                              value={captainPhone}
-                              onChange={(e) => setCaptainPhone(e.target.value)}
-                              placeholder="0812xxxxxxxx"
-                              className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-zinc-200 mb-2">
-                            Daftar Pemain &amp; UID
-                          </label>
-                          <textarea
-                            rows={5}
-                            value={members}
-                            onChange={(e) => setMembers(e.target.value)}
-                            placeholder={
-                              "1. IGN Player 1 (UID)\n2. IGN Player 2 (UID)\n3. IGN Player 3 (UID)\n4. IGN Player 4 (UID)\n5. IGN Player 5 (UID)"
-                            }
-                            className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-zinc-200 mb-2">
-                            Catatan Tambahan (Opsional)
-                          </label>
-                          <input
-                            type="text"
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            placeholder="Asal komunitas / catatan untuk panitia"
-                            className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-3 text-sm text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none transition"
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={submitting}
-                          className="w-full rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 disabled:opacity-50 py-3.5 px-6 text-sm font-semibold transition cursor-pointer"
-                        >
-                          {submitting
-                            ? "Memproses Pendaftaran..."
-                            : "Kirim Pendaftaran Tim"}
-                        </button>
                       </form>
                     )}
                   </div>

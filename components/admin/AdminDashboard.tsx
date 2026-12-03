@@ -44,6 +44,7 @@ import { AdminOrdersScrimPanel } from "./AdminOrdersScrimPanel";
 import { AdminManagementPanel } from "./AdminManagementPanel";
 import { AdminCreatorsPanel } from "./AdminCreatorsPanel";
 import { AdminTournamentsPanel } from "./AdminTournamentsPanel";
+import { AdminFormFieldsEditor } from "./AdminFormFieldsEditor";
 import type { AdminSessionUser } from "@/lib/auth";
 import { assetUrl, BASE_PATH } from "@/lib/base-path";
 
@@ -4121,6 +4122,74 @@ export function AdminDashboard({
                     }
                   />
                 </div>
+              </section>
+
+              <section className="rounded-md border border-zinc-200 bg-white p-4 sm:p-6 space-y-4">
+                <div className="border-b border-zinc-100 pb-3">
+                  <h2 className="text-base font-semibold text-zinc-900">
+                    Label, Hint (Placeholder) &amp; Field Tambahan Form Order Store
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Ubah hint isian form utama Store atau tambah field kustom (teks, pilihan, checkbox, upload SS) yang otomatis tampil di halaman checkout produk &amp; terkirim ke WhatsApp.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <InputField
+                    label="Hint Nama Lengkap"
+                    value={data.templates.storeNamePlaceholder}
+                    placeholder="Contoh: Budi Santoso"
+                    onChange={(v) =>
+                      setData({
+                        ...data,
+                        templates: { ...data.templates, storeNamePlaceholder: v },
+                      })
+                    }
+                  />
+                  <InputField
+                    label="Hint No. WhatsApp"
+                    value={data.templates.storePhonePlaceholder}
+                    placeholder="0812xxxxxxxx"
+                    onChange={(v) =>
+                      setData({
+                        ...data,
+                        templates: { ...data.templates, storePhonePlaceholder: v },
+                      })
+                    }
+                  />
+                  <InputField
+                    label="Hint Alamat Pengiriman"
+                    value={data.templates.storeAddressPlaceholder}
+                    placeholder="Alamat lengkap, kecamatan, kota, kode pos"
+                    onChange={(v) =>
+                      setData({
+                        ...data,
+                        templates: {
+                          ...data.templates,
+                          storeAddressPlaceholder: v,
+                        },
+                      })
+                    }
+                  />
+                  <InputField
+                    label="Hint Catatan (Baju/Jersey)"
+                    value={data.templates.storeNotesPlaceholder}
+                    placeholder="Custom IGN di punggung / catatan kurir"
+                    onChange={(v) =>
+                      setData({
+                        ...data,
+                        templates: { ...data.templates, storeNotesPlaceholder: v },
+                      })
+                    }
+                  />
+                </div>
+                <AdminFormFieldsEditor
+                  title="Field Tambahan Form Order Store (CRUD Bebas)"
+                  subtitle="Misal: Nickname Custom Jersey, Pilihan Kurir, atau Upload Bukti Transfer / Follow."
+                  fields={data.storeFormFields || []}
+                  onChange={(nextFields) =>
+                    setData({ ...data, storeFormFields: nextFields })
+                  }
+                />
               </section>
 
               <section className="rounded-md border border-zinc-200 bg-white p-4 sm:p-6 space-y-4">

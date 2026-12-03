@@ -4,13 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   MessageCircle,
   PackageCheck,
   ShieldCheck,
+  Trash2,
   Truck,
+  Upload,
 } from "lucide-react";
 import { SiteData, StoreProduct } from "@/lib/types";
 import { assetUrl, BASE_PATH } from "@/lib/base-path";
@@ -67,7 +71,32 @@ export function ProductDetailClient({
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const extraStoreFields = [
+    ...(data.storeFormFields || []),
+    ...(product.customFields || []),
+  ].filter((f) => f.enabled !== false);
+
+  const handleUploadCustomFile = async (fieldId: string, file: File) => {
+    setUploadingFieldId(fieldId);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${BASE_PATH}/api/tournaments/upload`, {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as { url?: string };
+      if (res.ok && json.url) {
+        setCustomValues((prev) => ({ ...prev, [fieldId]: json.url! }));
+      }
+    } finally {
+      setUploadingFieldId(null);
+    }
+  };
 
   const parsedQty = Math.max(1, parseInt(qtyText || "1", 10) || 1);
   const totalPrice = product.price * parsedQty;
@@ -86,6 +115,11 @@ export function ProductDetailClient({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const customAnswers = extraStoreFields.map((f) => ({
+      label: f.label,
+      value: (customValues[f.id] || "").trim() || "-",
+      type: f.type,
+    }));
     setSubmitting(true);
     let orderCode = "";
     try {
@@ -102,6 +136,7 @@ export function ProductDetailClient({
           customerPhone: phone,
           address,
           notes: effectiveNotes,
+          customAnswers: customAnswers.length > 0 ? customAnswers : undefined,
         }),
       });
       if (res.ok) {
@@ -130,9 +165,14 @@ export function ProductDetailClient({
       address,
       notes: effectiveNotes,
     });
+    const extraText = customAnswers
+      .filter((a) => a.value !== "-")
+      .map((a) => `${a.label}: ${a.type === "file" ? "(Terlampir)" : a.value}`)
+      .join("\n");
+    const withExtras = extraText ? `${baseMessage}\n${extraText}` : baseMessage;
     const message = orderCode
-      ? `${baseMessage}\n\nKode Pesanan: *${orderCode}*`
-      : baseMessage;
+      ? `${withExtras}\n\nKode Pesanan: *${orderCode}*`
+      : withExtras;
 
     window.open(
       `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`,
@@ -446,6 +486,183 @@ export function ProductDetailClient({
                     />
                   </div>
                 )}
+
+                {/* Dynamic Admin-Configured Store Custom Fields */}
+                {extraStoreFields.map((field) => {
+                  const val = customValues[field.id] || "";
+                  if (field.type === "radio") {
+                    return (
+                      <div key={field.id}>
+                        <label className="block text-sm font-medium text-zinc-200 mb-2">
+                          {field.label}
+                          {field.required && (
+                            <span className="text-zinc-500 ml-1">*</span>
+                          )}
+                        </label>
+                        {field.helper && (
+                          <p className="text-xs text-zinc-400 mb-2">
+                            {field.helper}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          {(field.options || []).map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() =>
+                                setCustomValues((prev) => ({
+                                  ...prev,
+                                  [field.id]: opt,
+                                }))
+                              }
+                              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                val === opt
+                                  ? "bg-white text-zinc-950"
+                                  : "bg-[#11131a] border border-white/[0.08] text-zinc-300 hover:border-white/25"
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+                  if (field.type === "checkbox") {
+                    const checked = val === "YA";
+                    return (
+                      <button
+                        key={field.id}
+                        type="button"
+                        onClick={() =>
+                          setCustomValues((prev) => ({
+                            ...prev,
+                            [field.id]: checked ? "" : "YA",
+                          }))
+                        }
+                        className="w-full text-left flex items-start gap-3 py-1 group cursor-pointer"
+                      >
+                        <span
+                          className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                            checked
+                              ? "bg-white border-white text-zinc-950"
+                              : "border-white/20 bg-[#11131a]"
+                          }`}
+                        >
+                          {checked && (
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          )}
+                        </span>
+                        <span className="text-sm text-zinc-300">
+                          {field.label}
+                        </span>
+                      </button>
+                    );
+                  }
+                  if (field.type === "file") {
+                    const isUploading = uploadingFieldId === field.id;
+                    return (
+                      <div
+                        key={field.id}
+                        className="rounded-xl bg-[#11131a] border border-white/[0.07] px-4 py-3 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-zinc-100">
+                            {field.label}
+                          </div>
+                          {field.helper && (
+                            <div className="text-xs text-zinc-400">
+                              {field.helper}
+                            </div>
+                          )}
+                        </div>
+                        {val ? (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <img
+                              src={assetUrl(val)}
+                              alt={field.label}
+                              className="w-10 h-10 rounded object-contain bg-black"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomValues((prev) => ({
+                                  ...prev,
+                                  [field.id]: "",
+                                }))
+                              }
+                              className="p-1.5 text-zinc-400 hover:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer shrink-0">
+                            {isUploading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="w-3.5 h-3.5" />
+                            )}
+                            Pilih File
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={isUploading}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleUploadCustomFile(field.id, f);
+                                e.target.value = "";
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      </div>
+                    );
+                  }
+                  if (field.type === "textarea") {
+                    return (
+                      <div key={field.id}>
+                        <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                          {field.label}
+                        </label>
+                        <textarea
+                          rows={2}
+                          required={Boolean(field.required)}
+                          value={val}
+                          onChange={(e) =>
+                            setCustomValues((prev) => ({
+                              ...prev,
+                              [field.id]: e.target.value,
+                            }))
+                          }
+                          placeholder={field.placeholder || ""}
+                          className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={field.id}>
+                      <label className="block text-sm font-medium text-zinc-200 mb-1.5">
+                        {field.label}
+                      </label>
+                      <input
+                        type={field.type === "tel" ? "tel" : "text"}
+                        required={Boolean(field.required)}
+                        value={val}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({
+                            ...prev,
+                            [field.id]: e.target.value,
+                          }))
+                        }
+                        placeholder={field.placeholder || ""}
+                        className="w-full rounded-lg border border-white/[0.08] bg-[#11131a] px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none transition"
+                      />
+                    </div>
+                  );
+                })}
 
                 <div className="flex items-center justify-between py-3 border-y border-white/[0.07]">
                   <span className="text-sm text-zinc-400">Total Estimasi</span>

@@ -196,6 +196,9 @@ export function normalizeSiteData(raw: Partial<SiteData>): SiteData {
     scrimContacts: Array.isArray(raw.scrimContacts) ? raw.scrimContacts : [],
     heroHighlights: Array.isArray(raw.heroHighlights) ? raw.heroHighlights : [],
     tournaments: Array.isArray(raw.tournaments) ? raw.tournaments : [],
+    storeFormFields: Array.isArray(raw.storeFormFields)
+      ? raw.storeFormFields
+      : [],
     creators: Array.isArray(raw.creators) ? raw.creators : [],
     management:
       Array.isArray(raw.management) && raw.management.length > 0

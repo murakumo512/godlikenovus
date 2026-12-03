@@ -23,6 +23,12 @@ import {
 } from "@/lib/types";
 import { ImageField } from "./ImageField";
 import { AdminBracketEditor } from "./AdminBracketEditor";
+import { AdminFormFieldsEditor } from "./AdminFormFieldsEditor";
+import {
+  DEFAULT_SOLO_FORM_FIELDS,
+  DEFAULT_TEAM_FORM_FIELDS,
+  resolveTournamentFormFields,
+} from "@/lib/form-presets";
 
 export function AdminTournamentsPanel({
   data,
@@ -715,6 +721,30 @@ export function AdminTournamentsPanel({
                         />
                       </div>
                     </div>
+
+                    {/* Dynamic CRUD Form Builder per Tournament */}
+                    <AdminFormFieldsEditor
+                      title="CRUD Isi Form Pendaftaran (Label, Hint, Tipe, Upload SS)"
+                      subtitle="Bebas tambah, ubah teks hint/placeholder, urutkan, sembunyikan, atau hapus pertanyaan form untuk tournament ini."
+                      fields={
+                        t.customFields && t.customFields.length > 0
+                          ? t.customFields
+                          : resolveTournamentFormFields(t)
+                      }
+                      onChange={(nextFields) =>
+                        updateItem(idx, { customFields: nextFields })
+                      }
+                      presets={[
+                        {
+                          label: "Preset Solo (GCL)",
+                          fields: DEFAULT_SOLO_FORM_FIELDS,
+                        },
+                        {
+                          label: "Preset Tim + SS TikTok",
+                          fields: DEFAULT_TEAM_FORM_FIELDS,
+                        },
+                      ]}
+                    />
                   </div>
                 );
               })}
@@ -838,6 +868,26 @@ export function AdminTournamentsPanel({
                           Role 2: {reg.role2}
                         </span>
                       )}
+                    </div>
+                  )}
+
+                  {reg.customAnswers && reg.customAnswers.length > 0 && (
+                    <div className="rounded bg-zinc-50 border border-zinc-200 p-2.5 space-y-1 text-xs">
+                      <span className="block text-[10px] font-semibold uppercase text-zinc-500">
+                        Detail Jawaban Form:
+                      </span>
+                      {reg.customAnswers
+                        .filter((a) => a.type !== "file")
+                        .map((ans, aIdx) => (
+                          <div key={aIdx} className="text-zinc-700">
+                            <span className="font-semibold text-zinc-900">
+                              {ans.label}:
+                            </span>{" "}
+                            <span className="whitespace-pre-line">
+                              {ans.value}
+                            </span>
+                          </div>
+                        ))}
                     </div>
                   )}
 
