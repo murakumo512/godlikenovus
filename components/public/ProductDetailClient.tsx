@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Loader2,
   MessageCircle,
   PackageCheck,
@@ -574,6 +575,17 @@ export function ProductDetailClient({
                             <div className="text-xs text-zinc-400">
                               {field.helper}
                             </div>
+                          )}
+                          {field.linkUrl && (
+                            <a
+                              href={field.linkUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.08] hover:bg-white hover:text-zinc-950 border border-white/[0.12] px-2.5 py-1 text-[11px] font-semibold text-white transition mt-1.5"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              {field.linkLabel || "Buka Sosmed"}
+                            </a>
                           )}
                         </div>
                         {val ? (

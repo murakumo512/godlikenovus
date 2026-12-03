@@ -275,6 +275,36 @@ export function AdminFormFieldsEditor({
                     </div>
                   )}
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-zinc-500 mb-0.5">
+                      Link Tombol Sosmed / URL (opsional)
+                    </label>
+                    <input
+                      type="url"
+                      value={field.linkUrl || ""}
+                      onChange={(e) =>
+                        updateField(idx, { linkUrl: e.target.value })
+                      }
+                      placeholder="https://www.tiktok.com/@godlikenovus"
+                      className="w-full rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-zinc-500 mb-0.5">
+                      Teks Tombol Link (opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={field.linkLabel || ""}
+                      onChange={(e) =>
+                        updateField(idx, { linkLabel: e.target.value })
+                      }
+                      placeholder="Follow @godlikenovus"
+                      className="w-full rounded border border-zinc-300 px-2 py-1 text-xs text-zinc-900"
+                    />
+                  </div>
+                </div>
               </div>
             );
           })}

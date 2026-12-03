@@ -60,7 +60,9 @@ export const DEFAULT_SOLO_FORM_FIELDS: FormFieldConfig[] = [
   {
     id: "ss_tiktok_jma",
     label: "SS Follow TikTok JMA",
-    helper: "Upload 1 screenshot bukti follow TikTok JMA (maks. 10 MB)",
+    helper: "Upload 1 screenshot bukti follow TikTok @justmeagency (maks. 10 MB)",
+    linkUrl: "https://www.tiktok.com/@justmeagency",
+    linkLabel: "Follow @justmeagency",
     type: "file",
     required: true,
     enabled: true,
@@ -68,7 +70,9 @@ export const DEFAULT_SOLO_FORM_FIELDS: FormFieldConfig[] = [
   {
     id: "ss_tiktok_godlike",
     label: "SS Follow TikTok Godlikenovus",
-    helper: "Upload 1 screenshot bukti follow TikTok Godlikenovus (maks. 10 MB)",
+    helper: "Upload 1 screenshot bukti follow TikTok @godlikenovus (maks. 10 MB)",
+    linkUrl: "https://www.tiktok.com/@godlikenovus",
+    linkLabel: "Follow @godlikenovus",
     type: "file",
     required: true,
     enabled: true,
@@ -126,7 +130,9 @@ export const DEFAULT_TEAM_FORM_FIELDS: FormFieldConfig[] = [
   {
     id: "ss_tiktok_jma",
     label: "SS Follow TikTok JMA",
-    helper: "Upload screenshot bukti follow TikTok JMA (maks. 10 MB)",
+    helper: "Upload screenshot bukti follow TikTok @justmeagency (maks. 10 MB)",
+    linkUrl: "https://www.tiktok.com/@justmeagency",
+    linkLabel: "Follow @justmeagency",
     type: "file",
     required: true,
     enabled: true,
@@ -134,7 +140,9 @@ export const DEFAULT_TEAM_FORM_FIELDS: FormFieldConfig[] = [
   {
     id: "ss_tiktok_godlike",
     label: "SS Follow TikTok Godlikenovus",
-    helper: "Upload screenshot bukti follow TikTok Godlikenovus (maks. 10 MB)",
+    helper: "Upload screenshot bukti follow TikTok @godlikenovus (maks. 10 MB)",
+    linkUrl: "https://www.tiktok.com/@godlikenovus",
+    linkLabel: "Follow @godlikenovus",
     type: "file",
     required: true,
     enabled: true,
@@ -149,6 +157,26 @@ export const DEFAULT_TEAM_FORM_FIELDS: FormFieldConfig[] = [
   },
 ];
 
+function enrichDefaultSocialLink(field: FormFieldConfig): FormFieldConfig {
+  if (field.linkUrl) return field;
+  const key = `${field.id} ${field.label}`.toLowerCase();
+  if (key.includes("tiktok") && (key.includes("jma") || key.includes("justme"))) {
+    return {
+      ...field,
+      linkUrl: "https://www.tiktok.com/@justmeagency",
+      linkLabel: field.linkLabel || "Follow @justmeagency",
+    };
+  }
+  if (key.includes("tiktok") && key.includes("godlike")) {
+    return {
+      ...field,
+      linkUrl: "https://www.tiktok.com/@godlikenovus",
+      linkLabel: field.linkLabel || "Follow @godlikenovus",
+    };
+  }
+  return field;
+}
+
 export function resolveTournamentFormFields(
   tournament: TournamentItem
 ): FormFieldConfig[] {
@@ -156,7 +184,9 @@ export function resolveTournamentFormFields(
     Array.isArray(tournament.customFields) &&
     tournament.customFields.length > 0
   ) {
-    return tournament.customFields.filter((f) => f.enabled !== false);
+    return tournament.customFields
+      .filter((f) => f.enabled !== false)
+      .map(enrichDefaultSocialLink);
   }
   return tournament.registrationType === "solo"
     ? DEFAULT_SOLO_FORM_FIELDS

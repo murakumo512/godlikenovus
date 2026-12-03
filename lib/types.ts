@@ -52,6 +52,8 @@ export interface FormFieldConfig {
   label: string;
   placeholder?: string;
   helper?: string;
+  linkUrl?: string;
+  linkLabel?: string;
   type: CustomFieldType;
   required?: boolean;
   options?: string[];
