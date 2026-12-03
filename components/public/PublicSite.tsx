@@ -376,7 +376,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   };
 
   // Navbar items & Right Scroll Rail automatically follow the dynamic sectionOrder!
-  const navItems = visibleSections
+  const baseNavItems = visibleSections
     .filter((k) => k !== "hero" && !hiddenNavSet.has(k))
     .map((k) => ({
       key: k,
@@ -386,8 +386,25 @@ function PublicSiteInner({ data }: { data: SiteData }) {
           ? "/store"
           : k === "tournaments"
             ? "/tournaments"
-            : `#${sectionMetaMap[k].anchorId}`,
+            : k === "management"
+              ? "/management"
+              : `#${sectionMetaMap[k].anchorId}`,
     }));
+
+  // Keep Management accessible inside Teams dropdown (linking to /management)
+  // even when the Management section is disabled on the homepage.
+  const hasManagementLink = baseNavItems.some((i) => i.key === "management");
+  const navItems =
+    !hasManagementLink && !hiddenNavSet.has("management")
+      ? [
+          ...baseNavItems,
+          {
+            key: "management" as SectionKey,
+            label: navLabels.management || "Management",
+            href: "/management",
+          },
+        ]
+      : baseNavItems;
 
   // Compact grouped navbar buckets for clean desktop header
   const teamGroupKeys: SectionKey[] = ["roster", "ambassadors", "creators", "management"];

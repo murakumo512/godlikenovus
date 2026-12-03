@@ -35,10 +35,14 @@ export function ManagementPageClient({ data }: { data: SiteData }) {
     <SmoothScrollProvider>
       <div
         data-site-theme={siteTheme}
-        className="min-h-screen bg-[#08090d] text-zinc-100"
+        className="godlike-crimson-canvas min-h-screen text-zinc-100 overflow-x-clip"
       >
+        <div
+          className="godlike-sponsor-waves pointer-events-none absolute inset-0 opacity-80"
+          aria-hidden="true"
+        />
         {/* Minimal Editorial Navbar */}
-        <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-rose-200/[0.10] bg-[#140309]/85 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-8">
               <Link href="/" className="flex items-center gap-2.5 shrink-0">
@@ -88,7 +92,7 @@ export function ManagementPageClient({ data }: { data: SiteData }) {
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-14">
+        <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 space-y-14">
           {/* Breadcrumb + Clean Editorial Header */}
           <div className="space-y-6 border-b border-white/[0.07] pb-8">
             <nav className="flex items-center gap-2 text-xs text-zinc-400">
