@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { PackageCheck, Search, Swords, X } from "lucide-react";
+import { PackageCheck, Search, Swords, Trophy, X } from "lucide-react";
 import { BASE_PATH } from "@/lib/base-path";
 import { useLockBodyAndLenis } from "./SmoothScroll";
 import { ModalPortal } from "./MediaDisplay";
@@ -75,13 +75,44 @@ const SCRIM_STATUS_META: Record<string, { label: string; cls: string }> = {
   },
 };
 
+interface PublicTournamentRegInfo {
+  id: string;
+  regCode: string;
+  tournamentTitle: string;
+  game: string;
+  teamName: string;
+  captainName: string;
+  status: string;
+  adminNote: string;
+  createdAt: string;
+}
+
+const TOURNAMENT_STATUS_META: Record<string, { label: string; cls: string }> = {
+  pending: {
+    label: "Menunggu Verifikasi",
+    cls: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+  },
+  approved: {
+    label: "Terdaftar / Disetujui",
+    cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  },
+  "checked-in": {
+    label: "Checked-In",
+    cls: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+  },
+  rejected: {
+    label: "Ditolak / Slot Penuh",
+    cls: "bg-red-500/20 text-red-300 border-red-500/30",
+  },
+};
+
 export function OrderStatusModal({
   open,
   mode = "all",
   onClose,
 }: {
   open: boolean;
-  mode?: "all" | "scrim" | "order";
+  mode?: "all" | "scrim" | "order" | "tournament";
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -89,6 +120,7 @@ export function OrderStatusModal({
   const [searched, setSearched] = useState(false);
   const [orders, setOrders] = useState<PublicOrderInfo[]>([]);
   const [scrims, setScrims] = useState<PublicScrimInfo[]>([]);
+  const [tRegs, setTRegs] = useState<PublicTournamentRegInfo[]>([]);
 
   useLockBodyAndLenis(open);
 
@@ -97,6 +129,7 @@ export function OrderStatusModal({
       setSearched(false);
       setOrders([]);
       setScrims([]);
+      setTRegs([]);
     }
   }, [open, mode]);
 
@@ -114,6 +147,7 @@ export function OrderStatusModal({
           setOrders(json.orders || []);
         }
         setScrims([]);
+        setTRegs([]);
       } else if (mode === "scrim") {
         const scrRes = await fetch(`${BASE_PATH}/api/scrim?q=${q}`);
         if (scrRes.ok) {
@@ -121,10 +155,22 @@ export function OrderStatusModal({
           setScrims(json.scrims || []);
         }
         setOrders([]);
+        setTRegs([]);
+      } else if (mode === "tournament") {
+        const trnRes = await fetch(`${BASE_PATH}/api/tournaments?q=${q}`);
+        if (trnRes.ok) {
+          const json = (await trnRes.json()) as {
+            registrations: PublicTournamentRegInfo[];
+          };
+          setTRegs(json.registrations || []);
+        }
+        setOrders([]);
+        setScrims([]);
       } else {
-        const [ordRes, scrRes] = await Promise.all([
+        const [ordRes, scrRes, trnRes] = await Promise.all([
           fetch(`${BASE_PATH}/api/orders?q=${q}`),
           fetch(`${BASE_PATH}/api/scrim?q=${q}`),
+          fetch(`${BASE_PATH}/api/tournaments?q=${q}`),
         ]);
         if (ordRes.ok) {
           const json = (await ordRes.json()) as { orders: PublicOrderInfo[] };
@@ -133,6 +179,12 @@ export function OrderStatusModal({
         if (scrRes.ok) {
           const json = (await scrRes.json()) as { scrims: PublicScrimInfo[] };
           setScrims(json.scrims || []);
+        }
+        if (trnRes.ok) {
+          const json = (await trnRes.json()) as {
+            registrations: PublicTournamentRegInfo[];
+          };
+          setTRegs(json.registrations || []);
         }
       }
     } finally {
@@ -176,6 +228,8 @@ export function OrderStatusModal({
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#E11D2E]">
                     {mode === "scrim" ? (
                       <Swords className="w-3.5 h-3.5" />
+                    ) : mode === "tournament" ? (
+                      <Trophy className="w-3.5 h-3.5" />
                     ) : (
                       <PackageCheck className="w-3.5 h-3.5" />
                     )}{" "}
@@ -186,7 +240,9 @@ export function OrderStatusModal({
                       ? "Cek Status Scrim Request"
                       : mode === "order"
                         ? "Cek Status Pre Order"
-                        : "Cek Status Pesanan & Scrim"}
+                        : mode === "tournament"
+                          ? "Cek Status Tournament"
+                          : "Cek Status Pesanan, Scrim & Tournament"}
                   </h3>
                 </div>
                 <button
@@ -212,7 +268,9 @@ export function OrderStatusModal({
                         ? "Masukkan Kode (SCRIM-xxxx) atau No. WA"
                         : mode === "order"
                           ? "Masukkan Kode (GL-xxxx) atau No. WA"
-                          : "Masukkan Kode (GL-xxxx / SCRIM-xxxx) atau No. WA"
+                          : mode === "tournament"
+                            ? "Masukkan Kode (TRN-xxxx) atau No. WA"
+                            : "Masukkan Kode (GL / SCRIM / TRN) atau No. WA"
                     }
                     className="w-full rounded-lg border border-zinc-800 bg-zinc-900 pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#E11D2E] focus:outline-none"
                   />
@@ -226,15 +284,21 @@ export function OrderStatusModal({
                 </button>
               </form>
 
-              {searched && !loading && orders.length === 0 && scrims.length === 0 && (
-                <div className="rounded-lg border border-white/10 bg-zinc-900/60 p-5 text-center text-xs text-zinc-400">
-                  {mode === "scrim"
-                    ? "Tidak ditemukan scrim request dengan kode / nomor WA tersebut."
-                    : mode === "order"
-                      ? "Tidak ditemukan pesanan pre order dengan kode / nomor WA tersebut."
-                      : "Tidak ditemukan pesanan atau scrim dengan kode / nomor WA tersebut."}
-                </div>
-              )}
+              {searched &&
+                !loading &&
+                orders.length === 0 &&
+                scrims.length === 0 &&
+                tRegs.length === 0 && (
+                  <div className="rounded-lg border border-white/10 bg-zinc-900/60 p-5 text-center text-xs text-zinc-400">
+                    {mode === "scrim"
+                      ? "Tidak ditemukan scrim request dengan kode / nomor WA tersebut."
+                      : mode === "order"
+                        ? "Tidak ditemukan pesanan pre order dengan kode / nomor WA tersebut."
+                        : mode === "tournament"
+                          ? "Tidak ditemukan pendaftaran tournament dengan kode / nomor WA tersebut."
+                          : "Tidak ditemukan data dengan kode / nomor WA tersebut."}
+                  </div>
+                )}
 
               {orders.length > 0 && (
                 <div className="space-y-2.5">
@@ -312,6 +376,48 @@ export function OrderStatusModal({
                         {scr.adminNote && (
                           <div className="rounded bg-black/40 border border-white/8 px-2.5 py-1.5 text-xs text-zinc-300">
                             Catatan Admin: {scr.adminNote}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {tRegs.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-[#E11D2E]" />
+                    Pendaftaran Tournament ({tRegs.length})
+                  </div>
+                  {tRegs.map((reg) => {
+                    const meta =
+                      TOURNAMENT_STATUS_META[reg.status] ||
+                      TOURNAMENT_STATUS_META.pending;
+                    return (
+                      <div
+                        key={reg.id}
+                        className="rounded-lg border border-white/10 bg-zinc-900/80 p-3.5 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-bold text-white">
+                            {reg.regCode}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${meta.cls}`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
+                        <div className="text-sm font-semibold text-white">
+                          {reg.teamName} — {reg.tournamentTitle}
+                        </div>
+                        <div className="text-xs text-zinc-400">
+                          Game: {reg.game} · Kapten: {reg.captainName}
+                        </div>
+                        {reg.adminNote && (
+                          <div className="rounded bg-black/40 border border-white/8 px-2.5 py-1.5 text-xs text-zinc-300">
+                            Catatan Panitia: {reg.adminNote}
                           </div>
                         )}
                       </div>

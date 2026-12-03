@@ -1,5 +1,6 @@
 export type SectionKey =
   | "hero"
+  | "tournaments"
   | "scrim"
   | "roster"
   | "about"
@@ -16,6 +17,7 @@ export type AdminTabId =
   | "opening"
   | "branding"
   | "templates"
+  | "tournaments"
   | "games"
   | "about"
   | "gallery"
@@ -57,6 +59,51 @@ export interface StoreOrder {
 }
 
 export type ScrimStatus = "pending" | "approved" | "completed" | "rejected";
+
+export type TournamentStatus = "open" | "coming-soon" | "ongoing" | "closed";
+
+export type TournamentRegistrationStatus =
+  | "pending"
+  | "approved"
+  | "checked-in"
+  | "rejected";
+
+export interface TournamentItem {
+  id: string;
+  title: string;
+  game: string;
+  status: TournamentStatus;
+  format: string;
+  date: string;
+  registrationDeadline?: string;
+  prizePool: string;
+  entryFee: string;
+  maxSlots?: number;
+  location?: string;
+  posterImage?: string;
+  logoImage?: string;
+  description?: string;
+  rules?: string;
+  whatsappContact?: string;
+  enabled?: boolean;
+}
+
+export interface TournamentRegistration {
+  id: string;
+  regCode: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  game: string;
+  teamName: string;
+  captainName: string;
+  captainPhone: string;
+  members: string;
+  notes: string;
+  status: TournamentRegistrationStatus;
+  adminNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface ScrimRequest {
   id: string;
@@ -209,6 +256,7 @@ export interface SponsorItem {
 }
 
 export interface NavLabels {
+  tournaments?: string;
   scrim?: string;
   roster: string;
   about: string;
@@ -321,6 +369,10 @@ export interface HomeSectionsConfig {
   scrimSubtitle?: string;
   scrimButtonText?: string;
   scrimImage?: string;
+  tournamentsBadge?: string;
+  tournamentsTitleWhite?: string;
+  tournamentsTitleAccent?: string;
+  tournamentsSubtitle?: string;
   contactBadge: string;
   footerCopyright: string;
 }
@@ -442,4 +494,5 @@ export interface SiteData {
   socials: SocialLink[];
   scrimContacts?: ScrimContact[];
   heroHighlights?: HeroHighlightSlide[];
+  tournaments?: TournamentItem[];
 }

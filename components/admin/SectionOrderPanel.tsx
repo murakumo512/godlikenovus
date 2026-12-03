@@ -21,6 +21,11 @@ const SECTION_LABELS: Record<
     desc: "Judul besar, tagline, tombol utama, dan teks berjalan.",
     targetTab: "branding",
   },
+  tournaments: {
+    title: "Tournaments & Pendaftaran",
+    desc: "Daftar turnamen terbuka dengan pendaftaran online, slot tim, & status tracking.",
+    targetTab: "tournaments",
+  },
   scrim: {
     title: "Scrim Request (Tantang Kami)",
     desc: "Banner ajakan scrim dengan ilustrasi pedang yang bisa diganti & diatur PIC-nya.",

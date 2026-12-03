@@ -31,7 +31,14 @@ export function normalizeSectionOrder(rawOrder?: SectionKey[]): SectionKey[] {
   }
   for (const def of DEFAULT_SECTION_ORDER) {
     if (!result.includes(def)) {
-      if (def === "scrim") {
+      if (def === "tournaments") {
+        const heroIdx = result.indexOf("hero");
+        if (heroIdx !== -1) {
+          result.splice(heroIdx + 1, 0, "tournaments");
+        } else {
+          result.unshift("tournaments");
+        }
+      } else if (def === "scrim") {
         const heroIdx = result.indexOf("hero");
         if (heroIdx !== -1) {
           result.splice(heroIdx + 1, 0, "scrim");
@@ -188,6 +195,7 @@ export function normalizeSiteData(raw: Partial<SiteData>): SiteData {
       : DEFAULT_SITE_DATA.socials,
     scrimContacts: Array.isArray(raw.scrimContacts) ? raw.scrimContacts : [],
     heroHighlights: Array.isArray(raw.heroHighlights) ? raw.heroHighlights : [],
+    tournaments: Array.isArray(raw.tournaments) ? raw.tournaments : [],
     creators: Array.isArray(raw.creators) ? raw.creators : [],
     management:
       Array.isArray(raw.management) && raw.management.length > 0

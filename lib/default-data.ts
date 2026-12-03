@@ -2,6 +2,7 @@ import { ManagementDivision, SectionKey, SiteData } from "./types";
 
 export const DEFAULT_SECTION_ORDER: SectionKey[] = [
   "hero",
+  "tournaments",
   "scrim",
   "roster",
   "about",

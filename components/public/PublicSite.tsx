@@ -14,6 +14,7 @@ import {
   PackageCheck,
   Swords,
   ChevronDown,
+  Trophy,
 } from "lucide-react";
 import {
   GalleryEvent,
@@ -35,6 +36,7 @@ import { HeroHighlightCarousel } from "./HeroHighlightCarousel";
 import { BrandAmbassadorSection } from "./BrandAmbassadorSection";
 import { ManagementSection } from "./ManagementSection";
 import { CreatorsSection } from "./CreatorsSection";
+import { TournamentsSection } from "./TournamentsSection";
 import { StoreOrderModal } from "./StoreOrderModal";
 import { OrderStatusModal } from "./OrderStatusModal";
 import { ScrimRequestModal } from "./ScrimRequestModal";
@@ -140,7 +142,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const [orderProduct, setOrderProduct] = useState<StoreProduct | null>(null);
   const [orderStatusOpen, setOrderStatusOpen] = useState(false);
   const [orderStatusMode, setOrderStatusMode] = useState<
-    "all" | "scrim" | "order"
+    "all" | "scrim" | "order" | "tournament"
   >("all");
   const [cekStatusDropdownOpen, setCekStatusDropdownOpen] = useState(false);
   const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
@@ -149,7 +151,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
     useState(ALL_CATEGORY_KEY);
   const [scrimModalOpen, setScrimModalOpen] = useState(false);
 
-  const openStatusTracker = (mode: "all" | "scrim" | "order") => {
+  const openStatusTracker = (mode: "all" | "scrim" | "order" | "tournament") => {
     setOrderStatusMode(mode);
     setOrderStatusOpen(true);
     setCekStatusDropdownOpen(false);
@@ -319,8 +321,12 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const layoutProfile = data.branding.layoutProfile || "liquid-pro";
   const hasAmbassadors =
     Array.isArray(data.ambassadors) && data.ambassadors.length > 0;
+  const hasTournaments =
+    Array.isArray(data.tournaments) &&
+    data.tournaments.some((t) => t.enabled !== false);
 
   const navLabels = {
+    tournaments: data.branding.navLabels?.tournaments || "Tournament",
     scrim: data.branding.navLabels?.scrim || "Scrim",
     roster: data.branding.navLabels?.roster || "Roster",
     about: data.branding.navLabels?.about || "About",
@@ -343,6 +349,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
   const visibleSections = orderedKeys.filter((key) => {
     if (hiddenSet.has(key)) return false;
     if (key === "ambassadors" && !hasAmbassadors) return false;
+    if (key === "tournaments" && !hasTournaments) return false;
     return true;
   });
 
@@ -351,6 +358,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
     { anchorId: string; label: string }
   > = {
     hero: { anchorId: "top", label: hs.heroNavLabel || "Home" },
+    tournaments: { anchorId: "tournaments", label: navLabels.tournaments },
     scrim: { anchorId: "scrim", label: navLabels.scrim },
     roster: { anchorId: "roster", label: navLabels.roster },
     about: { anchorId: "about", label: navLabels.about },
@@ -374,7 +382,7 @@ function PublicSiteInner({ data }: { data: SiteData }) {
 
   // Compact grouped navbar buckets for clean desktop header
   const teamGroupKeys: SectionKey[] = ["roster", "ambassadors", "creators", "management"];
-  const infoGroupKeys: SectionKey[] = ["about", "gallery", "scrim", "sponsors"];
+  const infoGroupKeys: SectionKey[] = ["tournaments", "about", "gallery", "scrim", "sponsors"];
   const teamGroupItems = navItems.filter((i) => teamGroupKeys.includes(i.key));
   const infoGroupItems = navItems.filter((i) => infoGroupKeys.includes(i.key));
   const directNavItems = navItems.filter(
@@ -582,6 +590,20 @@ function PublicSiteInner({ data }: { data: SiteData }) {
               </div>
             )}
           </ScrollSection>
+        );
+
+      case "tournaments":
+        return (
+          <div key="tournaments" className={topOffsetClass}>
+            <TournamentsSection
+              tournaments={data.tournaments || []}
+              homeSections={hs}
+              fallbackWhatsapp={
+                data.contact.whatsappNumber || data.branding.whatsappNumber
+              }
+              onInspectMedia={(item) => setLightboxItem(item)}
+            />
+          </div>
         );
 
       case "scrim":
@@ -1585,6 +1607,14 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                         <PackageCheck className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
                         Status Pre Order
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => openStatusTracker("tournament")}
+                        className="flex items-center gap-2.5 w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                      >
+                        <Trophy className="w-3.5 h-3.5 text-[#E11D2E] shrink-0" />
+                        Status Tournament
+                      </button>
                     </div>
                   </div>
                 )}
@@ -1663,6 +1693,14 @@ function PublicSiteInner({ data }: { data: SiteData }) {
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
                       Status Pre Order
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openStatusTracker("tournament")}
+                      className="flex items-center gap-2 py-2 px-2 text-left text-sm font-medium text-zinc-300 hover:text-[#E11D2E] cursor-pointer"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#E11D2E]" />
+                      Status Tournament
                     </button>
                   </div>
                 )}

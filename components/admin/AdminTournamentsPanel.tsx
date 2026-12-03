@@ -1,0 +1,761 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { BASE_PATH } from "@/lib/base-path";
+import {
+  SiteData,
+  TournamentItem,
+  TournamentRegistration,
+  TournamentRegistrationStatus,
+  TournamentStatus,
+} from "@/lib/types";
+import { ImageField } from "./ImageField";
+
+export function AdminTournamentsPanel({
+  data,
+  setData,
+}: {
+  data: SiteData;
+  setData: React.Dispatch<React.SetStateAction<SiteData>>;
+}) {
+  const [subTab, setSubTab] = useState<"tournaments" | "registrations">(
+    "tournaments"
+  );
+  const [registrations, setRegistrations] = useState<TournamentRegistration[]>(
+    []
+  );
+  const [loadingRegs, setLoadingRegs] = useState(false);
+  const [filterTournamentId, setFilterTournamentId] = useState("ALL");
+  const [searchReg, setSearchReg] = useState("");
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+
+  const tournaments = data.tournaments || [];
+
+  const updateTournaments = (next: TournamentItem[]) => {
+    setData((prev) => ({ ...prev, tournaments: next }));
+  };
+
+  const addTournament = () => {
+    const newItem: TournamentItem = {
+      id: `trn-${Date.now()}`,
+      title: "GODLIKE NOVUS CHAMPIONSHIP",
+      game: "Honor of Kings",
+      status: "open",
+      format: "5v5 · Single Elimination",
+      date: "Segera Diumumkan",
+      prizePool: "Rp 1.000.000",
+      entryFee: "GRATIS",
+      maxSlots: 32,
+      location: "Online",
+      posterImage: "",
+      logoImage: "",
+      description: "",
+      rules: "",
+      whatsappContact: "",
+      enabled: true,
+    };
+    updateTournaments([newItem, ...tournaments]);
+  };
+
+  const updateItem = (idx: number, patch: Partial<TournamentItem>) => {
+    const next = [...tournaments];
+    next[idx] = { ...next[idx], ...patch };
+    updateTournaments(next);
+  };
+
+  const moveItem = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= tournaments.length) return;
+    const next = [...tournaments];
+    const [item] = next.splice(idx, 1);
+    next.splice(target, 0, item);
+    updateTournaments(next);
+  };
+
+  const removeItem = (idx: number) => {
+    if (!confirm("Hapus tournament ini?")) return;
+    updateTournaments(tournaments.filter((_, i) => i !== idx));
+  };
+
+  const loadRegistrations = useCallback(async () => {
+    setLoadingRegs(true);
+    try {
+      const res = await fetch(`${BASE_PATH}/api/tournaments?admin=1`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          registrations?: TournamentRegistration[];
+        };
+        const list = json.registrations || [];
+        setRegistrations(list);
+        const drafts: Record<string, string> = {};
+        list.forEach((r) => {
+          drafts[r.id] = r.adminNote || "";
+        });
+        setNoteDrafts(drafts);
+      }
+    } finally {
+      setLoadingRegs(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (subTab === "registrations") {
+      loadRegistrations();
+    }
+  }, [subTab, loadRegistrations]);
+
+  const updateRegStatus = async (
+    id: string,
+    status: TournamentRegistrationStatus,
+    adminNote?: string
+  ) => {
+    const res = await fetch(`${BASE_PATH}/api/tournaments`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status, adminNote }),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as {
+        registration?: TournamentRegistration;
+      };
+      if (json.registration) {
+        setRegistrations((prev) =>
+          prev.map((r) => (r.id === id ? json.registration! : r))
+        );
+      }
+    }
+  };
+
+  const deleteReg = async (id: string) => {
+    if (!confirm("Hapus data pendaftaran tim ini?")) return;
+    const res = await fetch(`${BASE_PATH}/api/tournaments?id=${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setRegistrations((prev) => prev.filter((r) => r.id !== id));
+    }
+  };
+
+  const filteredRegs = registrations.filter((r) => {
+    if (
+      filterTournamentId !== "ALL" &&
+      r.tournamentId !== filterTournamentId
+    ) {
+      return false;
+    }
+    if (searchReg.trim()) {
+      const q = searchReg.toLowerCase();
+      return (
+        r.regCode.toLowerCase().includes(q) ||
+        r.teamName.toLowerCase().includes(q) ||
+        r.captainName.toLowerCase().includes(q) ||
+        r.captainPhone.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Sub-tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+        <div>
+          <h2 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-red-600" />
+            Manajemen Tournament &amp; Pendaftaran
+          </h2>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Tambah banyak tournament, aktif/nonaktifkan masing-masing event, dan
+            kelola pendaftar masuk langsung dari web.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSubTab("tournaments")}
+            className={`rounded-md px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              subTab === "tournaments"
+                ? "bg-red-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+            }`}
+          >
+            Daftar Tournament ({tournaments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab("registrations")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+              subTab === "registrations"
+                ? "bg-red-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            Pendaftar Masuk
+          </button>
+        </div>
+      </div>
+
+      {subTab === "tournaments" ? (
+        <div className="space-y-6">
+          {/* Section Headings Editor */}
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+              Judul Seksi Tournament di Halaman Utama
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  Badge Atas
+                </label>
+                <input
+                  type="text"
+                  value={data.homeSections.tournamentsBadge || ""}
+                  onChange={(e) =>
+                    setData((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            homeSections: {
+                              ...prev.homeSections,
+                              tournamentsBadge: e.target.value,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                  placeholder="Official Arena"
+                  className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  Judul Putih
+                </label>
+                <input
+                  type="text"
+                  value={data.homeSections.tournamentsTitleWhite || ""}
+                  onChange={(e) =>
+                    setData((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            homeSections: {
+                              ...prev.homeSections,
+                              tournamentsTitleWhite: e.target.value,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                  placeholder="GODLIKE"
+                  className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  Judul Aksen Merah
+                </label>
+                <input
+                  type="text"
+                  value={data.homeSections.tournamentsTitleAccent || ""}
+                  onChange={(e) =>
+                    setData((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            homeSections: {
+                              ...prev.homeSections,
+                              tournamentsTitleAccent: e.target.value,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                  placeholder="TOURNAMENTS"
+                  className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                Subjudul
+              </label>
+              <input
+                type="text"
+                value={data.homeSections.tournamentsSubtitle || ""}
+                onChange={(e) =>
+                  setData((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          homeSections: {
+                            ...prev.homeSections,
+                            tournamentsSubtitle: e.target.value,
+                          },
+                        }
+                      : prev
+                  )
+                }
+                placeholder="Daftarkan tim kamu langsung lewat website dan pantau status pendaftaran secara real-time."
+                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+              />
+            </div>
+          </div>
+
+          {/* Add Tournament CTA */}
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-zinc-600">
+              {tournaments.length} Tournament (jangan lupa klik Simpan Perubahan
+              di atas)
+            </span>
+            <button
+              type="button"
+              onClick={addTournament}
+              className="inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Tambah Tournament
+            </button>
+          </div>
+
+          {tournaments.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center text-xs text-zinc-500">
+              Belum ada tournament. Klik <strong>Tambah Tournament</strong> di
+              atas untuk membuat event pertama.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {tournaments.map((t, idx) => {
+                const isEnabled = t.enabled !== false;
+                return (
+                  <div
+                    key={t.id}
+                    className={`rounded-lg border p-4 space-y-4 transition ${
+                      isEnabled
+                        ? "border-zinc-200 bg-white"
+                        : "border-zinc-200 bg-zinc-50 opacity-75"
+                    }`}
+                  >
+                    {/* Card Toolbar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-zinc-900">
+                          #{idx + 1} · {t.title || "Tournament Baru"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateItem(idx, { enabled: !isEnabled })
+                          }
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer transition ${
+                            isEnabled
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                              : "border-zinc-300 bg-zinc-200 text-zinc-600"
+                          }`}
+                        >
+                          {isEnabled ? (
+                            <>
+                              <Eye className="w-3 h-3" /> Aktif (ON)
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" /> Nonaktif (OFF)
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveItem(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-1.5 rounded border border-zinc-200 text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 cursor-pointer"
+                          title="Geser ke atas"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveItem(idx, 1)}
+                          disabled={idx === tournaments.length - 1}
+                          className="p-1.5 rounded border border-zinc-200 text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 cursor-pointer"
+                          title="Geser ke bawah"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(idx)}
+                          className="p-1.5 rounded border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer ml-1"
+                          title="Hapus tournament"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Main Fields */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Nama Tournament
+                        </label>
+                        <input
+                          type="text"
+                          value={t.title}
+                          onChange={(e) =>
+                            updateItem(idx, { title: e.target.value })
+                          }
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Status Pendaftaran
+                        </label>
+                        <select
+                          value={t.status}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              status: e.target.value as TournamentStatus,
+                            })
+                          }
+                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                        >
+                          <option value="open">Open Registration</option>
+                          <option value="coming-soon">Coming Soon</option>
+                          <option value="ongoing">Ongoing</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Game
+                        </label>
+                        <input
+                          type="text"
+                          value={t.game}
+                          onChange={(e) =>
+                            updateItem(idx, { game: e.target.value })
+                          }
+                          placeholder="Honor of Kings"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Format
+                        </label>
+                        <input
+                          type="text"
+                          value={t.format}
+                          onChange={(e) =>
+                            updateItem(idx, { format: e.target.value })
+                          }
+                          placeholder="5v5 · BO3"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Prize Pool
+                        </label>
+                        <input
+                          type="text"
+                          value={t.prizePool}
+                          onChange={(e) =>
+                            updateItem(idx, { prizePool: e.target.value })
+                          }
+                          placeholder="Rp 5.000.000"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Biaya Daftar
+                        </label>
+                        <input
+                          type="text"
+                          value={t.entryFee}
+                          onChange={(e) =>
+                            updateItem(idx, { entryFee: e.target.value })
+                          }
+                          placeholder="GRATIS / Rp 50.000"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Tanggal / Jadwal
+                        </label>
+                        <input
+                          type="text"
+                          value={t.date}
+                          onChange={(e) =>
+                            updateItem(idx, { date: e.target.value })
+                          }
+                          placeholder="20 Desember 2026"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Lokasi
+                        </label>
+                        <input
+                          type="text"
+                          value={t.location || ""}
+                          onChange={(e) =>
+                            updateItem(idx, { location: e.target.value })
+                          }
+                          placeholder="Online / Bekasi"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Maks. Slot Tim (0 = Unlimited)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={t.maxSlots ?? 32}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              maxSlots: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          WA Panitia (Opsional)
+                        </label>
+                        <input
+                          type="text"
+                          value={t.whatsappContact || ""}
+                          onChange={(e) =>
+                            updateItem(idx, { whatsappContact: e.target.value })
+                          }
+                          placeholder="62812xxxx (kosong = default)"
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <ImageField
+                        label="Poster Tournament (Opsional — kosong = emblem gradasi merah Godlike)"
+                        value={t.posterImage || ""}
+                        onChange={(val) =>
+                          updateItem(idx, { posterImage: val })
+                        }
+                      />
+                      <ImageField
+                        label="Logo Game / Event (Opsional)"
+                        value={t.logoImage || ""}
+                        onChange={(val) => updateItem(idx, { logoImage: val })}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Deskripsi Singkat
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={t.description || ""}
+                          onChange={(e) =>
+                            updateItem(idx, { description: e.target.value })
+                          }
+                          placeholder="Detail event, babak penyisihan, live stream, dll."
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                          Peraturan / Rules
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={t.rules || ""}
+                          onChange={(e) =>
+                            updateItem(idx, { rules: e.target.value })
+                          }
+                          placeholder="1. Wajib hadir 15 menit sebelum match..."
+                          className="w-full rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Registrations Manager Sub-Tab */
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={filterTournamentId}
+              onChange={(e) => setFilterTournamentId(e.target.value)}
+              className="rounded border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+            >
+              <option value="ALL">Semua Tournament</option>
+              {tournaments.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={searchReg}
+              onChange={(e) => setSearchReg(e.target.value)}
+              placeholder="Cari kode TRN, nama tim, kapten, atau WA..."
+              className="flex-1 min-w-[200px] rounded border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+            />
+            <button
+              type="button"
+              onClick={loadRegistrations}
+              className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-white hover:bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loadingRegs ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </button>
+          </div>
+
+          {filteredRegs.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center text-xs text-zinc-500">
+              {loadingRegs
+                ? "Memuat data pendaftaran..."
+                : "Belum ada tim yang mendaftar."}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredRegs.map((reg) => (
+                <div
+                  key={reg.id}
+                  className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+                          {reg.regCode}
+                        </span>
+                        <span className="text-sm font-bold text-zinc-900">
+                          {reg.teamName}
+                        </span>
+                        <span className="text-xs text-zinc-500">
+                          · {reg.tournamentTitle} ({reg.game})
+                        </span>
+                      </div>
+                      <div className="text-xs text-zinc-600 mt-1">
+                        Kapten: <strong>{reg.captainName}</strong> · WA:{" "}
+                        <strong>{reg.captainPhone}</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={reg.status}
+                        onChange={(e) =>
+                          updateRegStatus(
+                            reg.id,
+                            e.target.value as TournamentRegistrationStatus,
+                            noteDrafts[reg.id] ?? reg.adminNote
+                          )
+                        }
+                        className="rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-900"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="approved">Disetujui (Approved)</option>
+                        <option value="checked-in">Checked-In</option>
+                        <option value="rejected">Ditolak</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteReg(reg.id)}
+                        className="p-1.5 rounded border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                        title="Hapus pendaftaran"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {reg.members && reg.members !== "-" && (
+                    <div className="rounded bg-zinc-50 border border-zinc-200 p-2.5 text-xs text-zinc-700 whitespace-pre-line">
+                      <span className="block text-[10px] font-semibold uppercase text-zinc-500 mb-1">
+                        Daftar Player / IGN:
+                      </span>
+                      {reg.members}
+                    </div>
+                  )}
+
+                  {reg.notes && reg.notes !== "-" && (
+                    <div className="text-xs text-zinc-600">
+                      Catatan Tim: {reg.notes}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={noteDrafts[reg.id] ?? ""}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => ({
+                          ...prev,
+                          [reg.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Catatan Panitia (mis. link grup WA / jadwal match)..."
+                      className="flex-1 rounded border border-zinc-300 px-2.5 py-1.5 text-xs text-zinc-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateRegStatus(reg.id, reg.status, noteDrafts[reg.id])
+                      }
+                      className="rounded bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Simpan Catatan
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -5,11 +5,14 @@ import type {
   ScrimRequest,
   ScrimStatus,
   StoreOrder,
+  TournamentRegistration,
+  TournamentRegistrationStatus,
 } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const ORDERS_FILE = path.join(DATA_DIR, "store-orders.json");
 const SCRIM_FILE = path.join(DATA_DIR, "scrim-requests.json");
+const TOURNAMENT_REGS_FILE = path.join(DATA_DIR, "tournament-registrations.json");
 
 function normalizePhone(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
@@ -195,5 +198,99 @@ export async function deleteScrimRequest(id: string): Promise<void> {
   await writeJsonArray(
     SCRIM_FILE,
     list.filter((s) => s.id !== id)
+  );
+}
+
+// --- TOURNAMENT REGISTRATIONS ---
+
+export async function createTournamentRegistration(input: {
+  tournamentId: string;
+  tournamentTitle: string;
+  game: string;
+  teamName: string;
+  captainName: string;
+  captainPhone: string;
+  members: string;
+  notes: string;
+}): Promise<TournamentRegistration> {
+  const list = await readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+  const now = new Date().toISOString();
+  const record: TournamentRegistration = {
+    id: `treg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    regCode: genCode("TRN"),
+    tournamentId: input.tournamentId,
+    tournamentTitle: input.tournamentTitle.trim(),
+    game: input.game.trim(),
+    teamName: input.teamName.trim(),
+    captainName: input.captainName.trim(),
+    captainPhone: input.captainPhone.trim(),
+    members: (input.members || "-").trim(),
+    notes: (input.notes || "-").trim(),
+    status: "pending",
+    adminNote: "",
+    createdAt: now,
+    updatedAt: now,
+  };
+  await writeJsonArray(TOURNAMENT_REGS_FILE, [record, ...list].slice(0, 2000));
+  return record;
+}
+
+export async function listTournamentRegistrations(): Promise<
+  TournamentRegistration[]
+> {
+  return readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+}
+
+export async function getTournamentRegistrationCounts(): Promise<
+  Record<string, number>
+> {
+  const list = await readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+  const counts: Record<string, number> = {};
+  for (const r of list) {
+    if (r.status === "rejected") continue;
+    counts[r.tournamentId] = (counts[r.tournamentId] || 0) + 1;
+  }
+  return counts;
+}
+
+export async function lookupTournamentRegistrations(
+  query: string
+): Promise<TournamentRegistration[]> {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const qPhone = normalizePhone(q);
+  const list = await readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+  return list.filter((r) => {
+    if (r.regCode.toLowerCase() === q) return true;
+    if (qPhone.length >= 6 && normalizePhone(r.captainPhone) === qPhone) {
+      return true;
+    }
+    return false;
+  });
+}
+
+export async function updateTournamentRegistrationStatus(
+  id: string,
+  status: TournamentRegistrationStatus,
+  adminNote?: string
+): Promise<TournamentRegistration | null> {
+  const list = await readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx === -1) return null;
+  list[idx] = {
+    ...list[idx],
+    status,
+    adminNote: adminNote !== undefined ? adminNote : list[idx].adminNote,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeJsonArray(TOURNAMENT_REGS_FILE, list);
+  return list[idx];
+}
+
+export async function deleteTournamentRegistration(id: string): Promise<void> {
+  const list = await readJsonArray<TournamentRegistration>(TOURNAMENT_REGS_FILE);
+  await writeJsonArray(
+    TOURNAMENT_REGS_FILE,
+    list.filter((r) => r.id !== id)
   );
 }

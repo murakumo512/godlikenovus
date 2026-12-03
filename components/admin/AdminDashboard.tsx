@@ -43,6 +43,7 @@ import { AdminAnalyticsPanel } from "./AdminAnalyticsPanel";
 import { AdminOrdersScrimPanel } from "./AdminOrdersScrimPanel";
 import { AdminManagementPanel } from "./AdminManagementPanel";
 import { AdminCreatorsPanel } from "./AdminCreatorsPanel";
+import { AdminTournamentsPanel } from "./AdminTournamentsPanel";
 import type { AdminSessionUser } from "@/lib/auth";
 import { assetUrl, BASE_PATH } from "@/lib/base-path";
 
@@ -308,6 +309,7 @@ export function AdminDashboard({
     { id: "sections", label: "Urutan Section" },
     { id: "branding", label: "Home & Branding" },
     { id: "opening", label: "Opening & Loading" },
+    { id: "tournaments", label: "Tournament & Daftar" },
     { id: "games", label: "Games & Roster" },
     { id: "about", label: "About Us" },
     { id: "gallery", label: "Gallery" },
@@ -1228,6 +1230,7 @@ export function AdminDashboard({
                   <div className="flex flex-wrap gap-2">
                     {(
                       [
+                        { key: "tournaments", label: "Tournament" },
                         { key: "roster", label: "Roster" },
                         { key: "about", label: "About" },
                         { key: "gallery", label: "Gallery" },
@@ -4076,6 +4079,10 @@ export function AdminDashboard({
           )}
 
           {/* 5C. CONTENT CREATOR HUB */}
+          {effectiveActiveTab === "tournaments" && (
+            <AdminTournamentsPanel data={data} setData={setData} />
+          )}
+
           {effectiveActiveTab === "creators" && (
             <AdminCreatorsPanel data={data} setData={setData} />
           )}
