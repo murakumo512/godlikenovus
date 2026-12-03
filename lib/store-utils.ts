@@ -19,7 +19,7 @@ export function getStoreBadgeClass(badge: string, colored = true): string {
   if (/limited|exclusive|eksklusif|rare|terbatas/.test(key)) {
     return "bg-[#E11D2E] text-white border border-rose-400/60 shadow-sm";
   }
-  if (/available|ready|in\s*stock|tersedia/.test(key)) {
+  if (/available|\bavail\b|ready|in\s*stock|tersedia/.test(key)) {
     return "bg-emerald-600 text-white border border-emerald-400/60 shadow-sm";
   }
   if (/pre[\s-]*order|\bpo\b/.test(key)) {

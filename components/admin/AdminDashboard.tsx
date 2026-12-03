@@ -4417,18 +4417,89 @@ export function AdminDashboard({
                             })
                           }
                         />
-                        <InputField
-                          label="Label Badge (opsional)"
-                          value={prod.badge}
-                          onChange={(v) =>
-                            setData({
-                              ...data,
-                              store: data.store.map((p) =>
-                                p.id === prod.id ? { ...p, badge: v } : p
-                              ),
-                            })
-                          }
-                        />
+                        <div>
+                          <InputField
+                            label="Label Badge (opsional)"
+                            value={prod.badge}
+                            onChange={(v) =>
+                              setData({
+                                ...data,
+                                store: data.store.map((p) =>
+                                  p.id === prod.id ? { ...p, badge: v } : p
+                                ),
+                              })
+                            }
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            {[
+                              {
+                                label: "BEST SELLER",
+                                cls: "bg-amber-400 text-zinc-950 border-amber-400",
+                              },
+                              {
+                                label: "LIMITED",
+                                cls: "bg-[#E11D2E] text-white border-[#E11D2E]",
+                              },
+                              {
+                                label: "AVAILABLE",
+                                cls: "bg-emerald-600 text-white border-emerald-600",
+                              },
+                              {
+                                label: "PRE-ORDER",
+                                cls: "bg-sky-600 text-white border-sky-600",
+                              },
+                              {
+                                label: "SOLD OUT",
+                                cls: "bg-zinc-700 text-zinc-100 border-zinc-700",
+                              },
+                            ].map((opt) => {
+                              const active =
+                                (prod.badge || "").trim().toUpperCase() ===
+                                opt.label;
+                              return (
+                                <button
+                                  key={opt.label}
+                                  type="button"
+                                  onClick={() =>
+                                    setData({
+                                      ...data,
+                                      store: data.store.map((p) =>
+                                        p.id === prod.id
+                                          ? { ...p, badge: opt.label }
+                                          : p
+                                      ),
+                                    })
+                                  }
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wide border transition cursor-pointer ${
+                                    active
+                                      ? `${opt.cls} ring-2 ring-offset-1 ring-zinc-400`
+                                      : "bg-white text-zinc-600 border-zinc-300 hover:border-zinc-500"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                            {prod.badge && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setData({
+                                    ...data,
+                                    store: data.store.map((p) =>
+                                      p.id === prod.id
+                                        ? { ...p, badge: "" }
+                                        : p
+                                    ),
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded text-[10px] font-semibold border border-zinc-200 bg-zinc-100 text-zinc-500 hover:text-zinc-800 cursor-pointer"
+                              >
+                                × Hapus
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
 
                       <InputField
