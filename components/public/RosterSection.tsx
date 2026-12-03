@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowUpRight, Award, Images, Swords, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Images, Swords, X } from "lucide-react";
 import {
   GameDivision,
   HomeSectionsConfig,
@@ -118,109 +119,133 @@ export function RosterSection({
     setSelectedSubTeamId(null);
   };
 
+  const totalRosterCount = games.reduce((sum, g) => {
+    const subs = (g.subTeams || []).filter((st) => st.enabled !== false);
+    if (subs.length > 0) {
+      return (
+        sum +
+        subs.reduce(
+          (a, st) => a + st.roster.filter((m) => m.enabled !== false).length,
+          0
+        )
+      );
+    }
+    return sum + g.roster.filter((m) => m.enabled !== false).length;
+  }, 0);
+
   return (
     <ScrollSection id="roster" showDivider={true}>
-      <div className="relative py-10 sm:py-16 md:py-20 px-3.5 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        {/* Clean Editorial Header + Game Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-6 md:mb-10">
-          <div>
-            {homeSections.rosterBadge && (
-              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#E11D2E] block mb-1 sm:mb-2">
-                {homeSections.rosterBadge}
-              </span>
-            )}
-            <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94]">
-              {homeSections.rosterTitleWhite || "TIM &"}{" "}
-              <span className="godlike-gradient-text">
-                {homeSections.rosterTitleAccent || "ROSTER"}
-              </span>
-            </h2>
-          </div>
-
-          {!isProProfile && activeGame && (
-            <div className="flex items-center gap-6 border-b border-white/10 sm:border-b-0 overflow-x-auto no-scrollbar">
-              {games.map((game) => {
-                const isActive = game.id === activeGame.id;
-                return (
-                  <button
-                    key={game.id}
-                    onClick={() => handleSelectGame(game.id)}
-                    className={`shrink-0 pb-2.5 sm:pb-2 font-display text-lg sm:text-2xl font-bold uppercase tracking-wide transition cursor-pointer border-b-2 ${
-                      isActive
-                        ? "border-[#E11D2E] text-white"
-                        : "border-transparent text-zinc-500 hover:text-zinc-200"
-                    }`}
-                  >
-                    {game.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
+      <div className="relative py-14 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         {isProProfile ? (
-          /* PRO LEVEL 1: Game Division Logo/Title Grid (Always visible on main page) */
-          <div className="flex flex-wrap justify-center gap-3.5 sm:gap-6">
-            {games.map((game) => {
-              const gameSubTeams = (game.subTeams || []).filter(
-                (st) => st.enabled !== false
-              );
-              const memberTotal =
-                gameSubTeams.length > 0
-                  ? gameSubTeams.reduce(
-                      (acc, st) =>
-                        acc +
-                        st.roster.filter((m) => m.enabled !== false).length,
-                      0
-                    )
-                  : game.roster.filter((m) => m.enabled !== false).length;
+          <>
+            {/* Team Liquid Editorial 2-Column Split Header */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start mb-10 sm:mb-12">
+              <div className="lg:col-span-5">
+                <h2 className="font-display text-4xl sm:text-5xl md:text-[54px] font-bold uppercase tracking-tight text-white leading-[0.94]">
+                  {homeSections.rosterTitleWhite || "TIM &"}{" "}
+                  <span className="text-[#E11D2E]">
+                    {homeSections.rosterTitleAccent || "ROSTER"}
+                  </span>
+                </h2>
+              </div>
 
-              return (
-                <button
-                  key={game.id}
-                  type="button"
-                  onClick={() => handleSelectGame(game.id)}
-                  className="godlike-card group w-[calc(50%-0.4375rem)] sm:w-[240px] md:w-[265px] rounded-lg p-5 sm:p-7 flex flex-col items-center justify-between gap-4 text-center cursor-pointer min-h-[170px] sm:min-h-[200px]"
+              <div className="lg:col-span-7 lg:pt-1 space-y-4">
+                <p className="text-sm sm:text-base text-zinc-300/90 leading-relaxed max-w-xl">
+                  {homeSections.rosterBadge &&
+                  homeSections.rosterBadge.trim().length > 24
+                    ? homeSections.rosterBadge
+                    : `Godlike Novus Esports berkompetisi di ${games.length} divisi game aktif dengan ${totalRosterCount}+ pemain & staf yang bertanding di kancah kompetitif.`}
+                </p>
+                <Link
+                  href="/games"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#f5c451] hover:text-amber-300 transition group"
                 >
-                  <div className="w-full flex-1 flex flex-col items-center justify-center gap-2">
+                  <span>All teams</span>
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Team Liquid 4-Column Matte Rectangular Game Boxes with Logo + Title */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {games.map((game) => {
+                const gameHref = `/games/${encodeURIComponent(
+                  game.slug || game.id
+                )}`;
+                return (
+                  <Link
+                    key={game.id}
+                    href={gameHref}
+                    onClick={() =>
+                      trackAnalytics({
+                        type: "section",
+                        section: `roster:${game.slug || game.id}`,
+                      })
+                    }
+                    className="group rounded-lg bg-[#0d111d] hover:bg-[#131a2c] border border-white/[0.04] hover:border-white/[0.12] aspect-[16/10] sm:aspect-[16/9] px-4 py-5 sm:px-6 sm:py-6 flex flex-col items-center justify-center gap-3 text-center transition-all duration-300 hover:-translate-y-0.5"
+                  >
                     {game.logo ? (
                       <img
                         src={assetUrl(game.logo)}
                         alt={game.name}
                         loading="lazy"
                         decoding="async"
-                        className="h-16 sm:h-20 w-auto max-w-[160px] object-contain group-hover:scale-105 transition duration-200"
+                        className="h-10 sm:h-13 w-auto max-w-[130px] object-contain transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex flex-col items-center justify-center gap-1">
-                        <span className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider text-white group-hover:text-[#E11D2E] transition">
-                          {game.shortName}
-                        </span>
-                      </div>
+                      <span className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wider text-white group-hover:text-[#f5c451] transition">
+                        {game.shortName || game.name.slice(0, 3)}
+                      </span>
                     )}
-                    <h3 className="font-display text-base sm:text-xl font-bold uppercase text-white group-hover:text-[#E11D2E] transition leading-tight mt-1">
+                    <span className="font-display text-xs sm:text-sm font-semibold text-zinc-200 group-hover:text-white tracking-wide leading-tight line-clamp-1">
                       {game.name}
-                    </h3>
-                  </div>
-
-                  <div className="w-full pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
-                    <span>
-                      {gameSubTeams.length > 0
-                        ? `${gameSubTeams.length} Tim`
-                        : `${memberTotal} Anggota`}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-zinc-200 group-hover:text-[#E11D2E] transition">
-                      {gameSubTeams.length > 0 ? "Pilih Tim" : "Lihat Roster"}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </>
         ) : (
-          <AnimatePresence mode="wait">
+          <>
+            {/* Classic Layout Header + Game Tabs */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 mb-6 md:mb-10">
+              <div>
+                {homeSections.rosterBadge && (
+                  <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#E11D2E] block mb-1 sm:mb-2">
+                    {homeSections.rosterBadge}
+                  </span>
+                )}
+                <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-[0.94]">
+                  {homeSections.rosterTitleWhite || "TIM &"}{" "}
+                  <span className="godlike-gradient-text">
+                    {homeSections.rosterTitleAccent || "ROSTER"}
+                  </span>
+                </h2>
+              </div>
+
+              {activeGame && (
+                <div className="flex items-center gap-6 border-b border-white/10 sm:border-b-0 overflow-x-auto no-scrollbar">
+                  {games.map((game) => {
+                    const isActive = game.id === activeGame.id;
+                    return (
+                      <button
+                        key={game.id}
+                        onClick={() => handleSelectGame(game.id)}
+                        className={`shrink-0 pb-2.5 sm:pb-2 font-display text-lg sm:text-2xl font-bold uppercase tracking-wide transition cursor-pointer border-b-2 ${
+                          isActive
+                            ? "border-[#E11D2E] text-white"
+                            : "border-transparent text-zinc-500 hover:text-zinc-200"
+                        }`}
+                      >
+                        {game.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <AnimatePresence mode="wait">
           {hasSubTeams && activeGame ? (
             /* STEP 2: Sub-Division Team List */
             <motion.div
@@ -504,6 +529,7 @@ export function RosterSection({
               </motion.div>
           ) : null}
         </AnimatePresence>
+          </>
         )}
 
         {/* Focused Instagram-Style Drill-Down Modal (Both Godlike Pro & Existing Sub-Teams) */}
