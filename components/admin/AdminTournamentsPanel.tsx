@@ -24,11 +24,27 @@ import {
 import { ImageField } from "./ImageField";
 import { AdminBracketEditor } from "./AdminBracketEditor";
 import { AdminFormFieldsEditor } from "./AdminFormFieldsEditor";
+import { AdminSpreadsheetToolbar } from "./AdminSpreadsheetTools";
+import { TargetFieldDef } from "@/lib/spreadsheet";
 import {
   DEFAULT_SOLO_FORM_FIELDS,
   DEFAULT_TEAM_FORM_FIELDS,
   resolveTournamentFormFields,
 } from "@/lib/form-presets";
+
+const TOURNAMENT_IMPORT_FIELDS: TargetFieldDef[] = [
+  { key: "teamName", label: "Nama Tim / Player", required: true, aliases: ["nama tim", "nama player", "nama", "team", "player"], example: "Godlike Academy" },
+  { key: "captainName", label: "Nama Kapten / PIC", aliases: ["kapten", "pic", "nama kapten", "captain"], example: "Riel" },
+  { key: "captainPhone", label: "No. WhatsApp", aliases: ["wa", "whatsapp", "no wa", "nomor wa", "nomor wa aktif", "hp", "phone"], example: "081234567890" },
+  { key: "nickname", label: "Nickname (IGN)", aliases: ["nickname", "ign", "nickname player"], example: "GL.Riel" },
+  { key: "uid", label: "No. UID", aliases: ["uid", "no uid", "id game", "no uid player"], example: "1234567890" },
+  { key: "role1", label: "Role 1", aliases: ["role 1", "role1", "role utama", "role"], example: "Midlane" },
+  { key: "role2", label: "Role 2", aliases: ["role 2", "role2", "role cadangan"], example: "Jungle" },
+  { key: "members", label: "Daftar Pemain & UID", aliases: ["pemain", "anggota", "roster", "daftar pemain", "members"], example: "1. Player1 (123) 2. Player2 (456)" },
+  { key: "notes", label: "Catatan", aliases: ["catatan", "notes", "komunitas"], example: "Internal Guild" },
+  { key: "status", label: "Status", aliases: ["status"], example: "approved" },
+  { key: "adminNote", label: "Catatan Panitia", aliases: ["catatan panitia", "admin note"], example: "Terverifikasi" },
+];
 
 export function AdminTournamentsPanel({
   data,
@@ -784,6 +800,108 @@ export function AdminTournamentsPanel({
               />
               Refresh
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-zinc-700">
+              Export / Import Excel &amp; Google Sheets ({filteredRegs.length} pendaftar tampil)
+            </span>
+            <AdminSpreadsheetToolbar
+              title="Pendaftar Tournament"
+              sheetName="Pendaftar Tournament"
+              filePrefix="godlike-tournament-registrations"
+              targetFields={TOURNAMENT_IMPORT_FIELDS}
+              extraImportControls={
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="text-xs font-semibold text-zinc-700">
+                    Masukkan data import ke Tournament:
+                  </label>
+                  <select
+                    value={
+                      filterTournamentId !== "ALL"
+                        ? filterTournamentId
+                        : tournaments[0]?.id || ""
+                    }
+                    onChange={(e) => setFilterTournamentId(e.target.value)}
+                    className="rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900"
+                  >
+                    {tournaments.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title} ({t.game})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              }
+              getExportRows={() => {
+                const origin =
+                  typeof window !== "undefined" ? window.location.origin : "";
+                return filteredRegs.map((r) => {
+                  const row: Record<string, string | number> = {
+                    "Kode Reg": r.regCode,
+                    "Waktu Daftar": new Date(r.createdAt).toLocaleString("id-ID"),
+                    "Turnamen": r.tournamentTitle,
+                    "Game": r.game,
+                    "Tipe": r.registrationType === "solo" ? "Solo" : "Tim",
+                    "Nama Tim / Player": r.teamName,
+                    "Kapten / PIC": r.captainName,
+                    "No. WhatsApp": r.captainPhone,
+                    "Nickname (IGN)": r.nickname || "",
+                    "UID": r.uid || "",
+                    "Role 1": r.role1 || "",
+                    "Role 2": r.role2 || "",
+                    "Daftar Pemain": r.members || "",
+                    "Catatan": r.notes || "",
+                    "Status": r.status,
+                    "Catatan Panitia": r.adminNote || "",
+                  };
+                  (r.customAnswers || []).forEach((ca) => {
+                    const val =
+                      ca.type === "file" && ca.value.startsWith("/")
+                        ? `${origin}${ca.value}`
+                        : ca.value;
+                    row[ca.label] = val;
+                  });
+                  (r.proofs || []).forEach((p) => {
+                    if (!row[p.label]) {
+                      row[p.label] = p.url.startsWith("/")
+                        ? `${origin}${p.url}`
+                        : p.url;
+                    }
+                  });
+                  return row;
+                });
+              }}
+              onImportRows={async (rows) => {
+                const targetTrn =
+                  tournaments.find((t) => t.id === filterTournamentId) ||
+                  tournaments[0];
+                const res = await fetch(`${BASE_PATH}/api/admin/import`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    entity: "tournaments",
+                    rows,
+                    meta: targetTrn
+                      ? {
+                          tournamentId: targetTrn.id,
+                          tournamentTitle: targetTrn.title,
+                          game: targetTrn.game,
+                          registrationType: targetTrn.registrationType || "team",
+                        }
+                      : undefined,
+                  }),
+                });
+                const json = (await res.json()) as {
+                  imported?: number;
+                  error?: string;
+                };
+                if (!res.ok)
+                  throw new Error(json.error || "Gagal import pendaftar.");
+                await loadRegistrations();
+                return { imported: json.imported || 0 };
+              }}
+            />
           </div>
 
           {filteredRegs.length === 0 ? (

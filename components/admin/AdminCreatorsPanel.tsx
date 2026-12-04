@@ -2,7 +2,20 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ContentCreator, SiteData } from "@/lib/types";
+import { TargetFieldDef } from "@/lib/spreadsheet";
+import { AdminSpreadsheetToolbar } from "./AdminSpreadsheetTools";
 import { ImageField } from "./ImageField";
+
+const CREATOR_IMPORT_FIELDS: TargetFieldDef[] = [
+  { key: "name", label: "Nama Collaborator / Creator", required: true, aliases: ["nama", "name", "creator", "collaborator"], example: "Riel Gaming" },
+  { key: "handle", label: "Username / Handle", aliases: ["handle", "username", "akun", "sosmed"], example: "@rielgaming" },
+  { key: "platform", label: "Platform (tiktok/youtube/instagram/twitch)", aliases: ["platform", "channel"], example: "tiktok" },
+  { key: "role", label: "Role / Kategori", aliases: ["role", "kategori", "posisi"], example: "Content Creator / Streamer" },
+  { key: "followers", label: "Followers / Subscribers", aliases: ["followers", "subs", "pengikut"], example: "50K+" },
+  { key: "channelUrl", label: "Link Channel / Sosmed", aliases: ["url", "link", "channel url", "link sosmed"], example: "https://www.tiktok.com/@rielgaming" },
+  { key: "bio", label: "Bio / Catatan", aliases: ["bio", "deskripsi", "catatan"], example: "Streamer Honor of Kings" },
+  { key: "photo", label: "URL Foto (Opsional)", aliases: ["foto", "photo", "avatar"], example: "" },
+];
 
 export function AdminCreatorsPanel({
   data,
@@ -112,27 +125,71 @@ export function AdminCreatorsPanel({
               Tambah, urutkan, aktif/nonaktifkan, atau hapus kreator konten.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              const next: ContentCreator = {
-                id: `creator-${Date.now()}`,
-                name: "Nama Creator",
-                handle: "@handle",
-                platform: "tiktok",
-                role: "Streamer / Content Creator",
-                followers: "",
-                photo: "",
-                bio: "",
-                channelUrl: "",
-                enabled: true,
-              };
-              updateCreators([...creators, next]);
-            }}
-            className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" /> Tambah Creator
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminSpreadsheetToolbar
+              title="Collaborator & Content Creator"
+              sheetName="Collaborator"
+              filePrefix="godlike-collaborators"
+              targetFields={CREATOR_IMPORT_FIELDS}
+              allowCustomFields={false}
+              getExportRows={() =>
+                creators.map((c) => ({
+                  "Nama": c.name,
+                  "Handle": c.handle,
+                  "Platform": c.platform,
+                  "Role / Kategori": c.role,
+                  "Followers": c.followers || "",
+                  "Link Sosmed": c.channelUrl || "",
+                  "Bio": c.bio || "",
+                  "Status Aktif": c.enabled !== false ? "Aktif" : "Nonaktif",
+                }))
+              }
+              onImportRows={async (rows) => {
+                const validPlatforms = ["youtube", "tiktok", "instagram", "twitch", "facebook", "other"] as const;
+                const importedCreators: ContentCreator[] = rows.map((r, i) => {
+                  const f = r.fields;
+                  const rawPlat = (f.platform || "tiktok").toLowerCase().trim();
+                  const platform = (validPlatforms.find((p) => rawPlat.includes(p)) || "tiktok") as ContentCreator["platform"];
+                  return {
+                    id: `creator-${Date.now()}-${i}`,
+                    name: f.name || "Collaborator",
+                    handle: f.handle || "@collaborator",
+                    platform,
+                    role: f.role || "Content Creator / Collaborator",
+                    followers: f.followers || "",
+                    photo: f.photo || "",
+                    bio: f.bio || "",
+                    channelUrl: f.channelUrl || "",
+                    enabled: true,
+                  };
+                });
+                updateCreators([...creators, ...importedCreators]);
+                return { imported: importedCreators.length };
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                const next: ContentCreator = {
+                  id: `creator-${Date.now()}`,
+                  name: "Nama Creator",
+                  handle: "@handle",
+                  platform: "tiktok",
+                  role: "Streamer / Content Creator",
+                  followers: "",
+                  photo: "",
+                  bio: "",
+                  channelUrl: "",
+                  enabled: true,
+                };
+                updateCreators([...creators, next]);
+              }}
+              className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Creator
+            </button>
+          </div>
         </div>
 
         {creators.length === 0 ? (

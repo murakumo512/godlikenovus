@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PackageCheck, RefreshCw, Swords, Trash2 } from "lucide-react";
 import { BASE_PATH } from "@/lib/base-path";
+import { TargetFieldDef } from "@/lib/spreadsheet";
+import { AdminSpreadsheetToolbar } from "./AdminSpreadsheetTools";
 import type {
   AdminRole,
   OrderStatus,
@@ -24,6 +26,33 @@ const SCRIM_STATUS_OPTIONS: Array<{ value: ScrimStatus; label: string }> = [
   { value: "approved", label: "Disetujui / Dijadwalkan" },
   { value: "completed", label: "Selesai" },
   { value: "rejected", label: "Ditolak / Penuh" },
+];
+
+const ORDER_IMPORT_FIELDS: TargetFieldDef[] = [
+  { key: "customerName", label: "Nama Pemesan", required: true, aliases: ["nama", "nama lengkap", "customer", "pembeli"], example: "Budi Santoso" },
+  { key: "customerPhone", label: "No. WhatsApp", aliases: ["wa", "whatsapp", "no wa", "nomor wa", "hp", "telp", "phone"], example: "081234567890" },
+  { key: "productName", label: "Nama Produk", required: true, aliases: ["produk", "barang", "item", "merch"], example: "Godlike Jersey 2026" },
+  { key: "size", label: "Ukuran / Size", aliases: ["ukuran", "size"], example: "L" },
+  { key: "qty", label: "Jumlah / Qty", aliases: ["qty", "jumlah", "pcs"], example: "1" },
+  { key: "unitPrice", label: "Harga Satuan", aliases: ["harga", "harga satuan", "price"], example: "95000" },
+  { key: "totalPrice", label: "Total Harga", aliases: ["total", "total harga", "subtotal"], example: "95000" },
+  { key: "address", label: "Alamat Pengiriman", aliases: ["alamat", "address", "pengiriman"], example: "Jl. Sudirman No. 10, Jakarta" },
+  { key: "notes", label: "Catatan Pembeli", aliases: ["catatan", "notes", "custom ign"], example: "IGN: GODLIKE" },
+  { key: "status", label: "Status", aliases: ["status"], example: "pending" },
+  { key: "adminNote", label: "Catatan Admin", aliases: ["catatan admin", "admin note", "resi"], example: "JNE 12345" },
+];
+
+const SCRIM_IMPORT_FIELDS: TargetFieldDef[] = [
+  { key: "teamName", label: "Nama Tim", required: true, aliases: ["tim", "nama tim", "team", "skuad"], example: "Alter Ego Academy" },
+  { key: "contactName", label: "Nama PIC / Kapten", aliases: ["pic", "kapten", "kontak", "nama pic", "captain"], example: "Raka" },
+  { key: "contactPhone", label: "No. WhatsApp", aliases: ["wa", "whatsapp", "no wa", "nomor wa", "hp", "phone"], example: "081234567890" },
+  { key: "gameName", label: "Divisi Game", aliases: ["game", "divisi", "divisi game"], example: "Honor of Kings" },
+  { key: "preferredDate", label: "Tanggal Scrim", aliases: ["tanggal", "date", "jadwal"], example: "2026-12-20" },
+  { key: "preferredTime", label: "Jam (WIB)", aliases: ["jam", "waktu", "time"], example: "20:00" },
+  { key: "format", label: "Format (BO1/BO3)", aliases: ["format", "bo"], example: "BO3" },
+  { key: "notes", label: "Catatan", aliases: ["catatan", "notes"], example: "Draft pick" },
+  { key: "status", label: "Status", aliases: ["status"], example: "approved" },
+  { key: "adminNote", label: "Catatan Admin", aliases: ["catatan admin", "admin note", "skor", "hasil"], example: "Menang 2-1" },
 ];
 
 export function AdminOrdersScrimPanel({
@@ -167,15 +196,98 @@ export function AdminOrdersScrimPanel({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={loadAll}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-white hover:border-red-600 hover:text-red-600 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {subTab === "orders" ? (
+            <AdminSpreadsheetToolbar
+              title="Pesanan Store (Beli Barang)"
+              sheetName="Pesanan Store"
+              filePrefix="godlike-store-orders"
+              targetFields={ORDER_IMPORT_FIELDS}
+              readOnly={isReadOnly}
+              getExportRows={() =>
+                orders.map((o) => {
+                  const row: Record<string, string | number> = {
+                    "Kode Order": o.orderCode,
+                    "Tanggal": new Date(o.createdAt).toLocaleString("id-ID"),
+                    "Nama Pemesan": o.customerName,
+                    "No. WhatsApp": o.customerPhone,
+                    "Nama Produk": o.productName,
+                    "Ukuran": o.size,
+                    "Qty": o.qty,
+                    "Harga Satuan": o.unitPrice,
+                    "Total Harga": o.totalPrice,
+                    "Alamat Pengiriman": o.address,
+                    "Catatan": o.notes,
+                    "Status": o.status,
+                    "Catatan Admin": o.adminNote || "",
+                  };
+                  (o.customAnswers || []).forEach((ca) => {
+                    row[ca.label] = ca.value;
+                  });
+                  return row;
+                })
+              }
+              onImportRows={async (rows) => {
+                const res = await fetch(`${BASE_PATH}/api/admin/import`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ entity: "orders", rows }),
+                });
+                const json = (await res.json()) as { imported?: number; error?: string };
+                if (!res.ok) throw new Error(json.error || "Gagal import pesanan.");
+                onToast?.("success", `Berhasil import ${json.imported || 0} pesanan store.`);
+                await loadAll();
+                return { imported: json.imported || 0 };
+              }}
+            />
+          ) : (
+            <AdminSpreadsheetToolbar
+              title="Scrim Request"
+              sheetName="Scrim Request"
+              filePrefix="godlike-scrim-requests"
+              targetFields={SCRIM_IMPORT_FIELDS}
+              readOnly={isReadOnly}
+              getExportRows={() =>
+                scrims.map((s) => ({
+                  "Kode Scrim": s.scrimCode,
+                  "Waktu Daftar": new Date(s.createdAt).toLocaleString("id-ID"),
+                  "Nama Tim": s.teamName,
+                  "Nama PIC": s.contactName,
+                  "No. WhatsApp": s.contactPhone,
+                  "Divisi Game": s.gameName,
+                  "Tanggal Scrim": s.preferredDate,
+                  "Jam (WIB)": s.preferredTime,
+                  "Format": s.format,
+                  "Catatan": s.notes,
+                  "Status": s.status,
+                  "Catatan Admin": s.adminNote || "",
+                }))
+              }
+              onImportRows={async (rows) => {
+                const res = await fetch(`${BASE_PATH}/api/admin/import`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ entity: "scrim", rows }),
+                });
+                const json = (await res.json()) as { imported?: number; error?: string };
+                if (!res.ok) throw new Error(json.error || "Gagal import scrim.");
+                onToast?.("success", `Berhasil import ${json.imported || 0} data scrim.`);
+                await loadAll();
+                return { imported: json.imported || 0 };
+              }}
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={loadAll}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded border border-zinc-300 bg-white hover:border-red-600 hover:text-red-600 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {loading ? (
