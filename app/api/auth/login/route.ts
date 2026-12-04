@@ -5,9 +5,19 @@ import {
   SESSION_TTL_SECONDS,
 } from "@/lib/auth";
 import { appendActivityLog, getClientIp } from "@/lib/activity-log";
+import { checkRateLimit } from "@/lib/security";
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
+  const rl = checkRateLimit(`login:${ip}`, 10, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: `Terlalu banyak percobaan login. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+      },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       username?: string;

@@ -14,6 +14,7 @@ import {
   updateTournamentRegistrationStatus,
 } from "@/lib/orders-scrim";
 import { appendActivityLog, getClientIp } from "@/lib/activity-log";
+import { checkRateLimit } from "@/lib/security";
 import type { TournamentRegistrationStatus } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -65,6 +66,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`trn-post:${ip}`, 12, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pendaftaran dalam waktu singkat. Coba lagi nanti." },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       tournamentId?: string;

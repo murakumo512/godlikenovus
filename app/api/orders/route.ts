@@ -13,6 +13,7 @@ import {
   updateStoreOrderStatus,
 } from "@/lib/orders-scrim";
 import { appendActivityLog, getClientIp } from "@/lib/activity-log";
+import { checkRateLimit } from "@/lib/security";
 import type { OrderStatus } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -60,6 +61,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`order-post:${ip}`, 12, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pesanan dalam waktu singkat. Coba lagi nanti." },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       productId?: string;

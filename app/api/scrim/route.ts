@@ -13,6 +13,7 @@ import {
   updateScrimRequestStatus,
 } from "@/lib/orders-scrim";
 import { appendActivityLog, getClientIp } from "@/lib/activity-log";
+import { checkRateLimit } from "@/lib/security";
 import type { ScrimStatus } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -77,6 +78,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`scrim-post:${ip}`, 10, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pengajuan scrim. Coba lagi sebentar lagi." },
+      { status: 429 }
+    );
+  }
   try {
     const body = (await request.json()) as {
       teamName?: string;

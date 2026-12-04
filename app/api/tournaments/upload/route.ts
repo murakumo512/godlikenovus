@@ -1,11 +1,21 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { getClientIp } from "@/lib/activity-log";
+import { checkRateLimit, verifyImageMagicBytes } from "@/lib/security";
 
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`trn-upload:${ip}`, 25, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak upload. Coba lagi beberapa menit lagi." },
+      { status: 429 }
+    );
+  }
   try {
     const formData = await request.formData();
     const file = formData.get("file");
@@ -43,6 +53,12 @@ export async function POST(request: Request) {
     await fs.mkdir(uploadDir, { recursive: true });
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    if (!verifyImageMagicBytes(buffer)) {
+      return NextResponse.json(
+        { error: "File bukan gambar valid (JPG/PNG/WEBP/GIF)." },
+        { status: 400 }
+      );
+    }
     await fs.writeFile(path.join(uploadDir, fileName), buffer);
 
     return NextResponse.json({
