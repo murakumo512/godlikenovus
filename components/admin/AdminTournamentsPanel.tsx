@@ -253,6 +253,91 @@ export function AdminTournamentsPanel({
     return true;
   });
 
+  const selectedTournament =
+    filterTournamentId !== "ALL"
+      ? tournaments.find((t) => t.id === filterTournamentId) || null
+      : null;
+
+  const activeSheetMode: "solo" | "team" = selectedTournament
+    ? selectedTournament.registrationType === "solo"
+      ? "solo"
+      : "team"
+    : sheetMode;
+
+  const mapRegToSpreadsheetRow = (
+    r: TournamentRegistration,
+    mode: "solo" | "team"
+  ): Record<string, string | number> => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const row: Record<string, string | number> =
+      mode === "solo"
+        ? {
+            "Kode Reg": r.regCode,
+            "Waktu Daftar": new Date(r.createdAt).toLocaleString("id-ID"),
+            "Turnamen": r.tournamentTitle,
+            "Game": r.game,
+            "Nama Player": r.teamName,
+            "Nickname Player (IGN)": r.nickname || "",
+            "No. UID Player": r.uid || "",
+            "Nomor WA Aktif": r.captainPhone,
+            "Role 1": r.role1 || "",
+            "Role 2": r.role2 || "",
+            "Catatan": r.notes || "",
+            "Status": r.status,
+            "Catatan Panitia": r.adminNote || "",
+          }
+        : {
+            "Kode Reg": r.regCode,
+            "Waktu Daftar": new Date(r.createdAt).toLocaleString("id-ID"),
+            "Turnamen": r.tournamentTitle,
+            "Game": r.game,
+            "Nama Tim": r.teamName,
+            "Nama Kapten / PIC": r.captainName,
+            "Nomor WA Aktif Kapten": r.captainPhone,
+            "Daftar Pemain & UID": r.members || "",
+            "Catatan": r.notes || "",
+            "Status": r.status,
+            "Catatan Panitia": r.adminNote || "",
+          };
+    (r.customAnswers || []).forEach((ca) => {
+      const val =
+        ca.type === "file" && ca.value.startsWith("/")
+          ? `${origin}${ca.value}`
+          : ca.value;
+      row[ca.label] = val;
+    });
+    (r.proofs || []).forEach((p) => {
+      if (!row[p.label]) {
+        row[p.label] = p.url.startsWith("/") ? `${origin}${p.url}` : p.url;
+      }
+    });
+    return row;
+  };
+
+  const activeTargetFields: TargetFieldDef[] = (() => {
+    const base =
+      activeSheetMode === "solo"
+        ? TOURNAMENT_SOLO_FIELDS
+        : TOURNAMENT_TEAM_FIELDS;
+    if (!selectedTournament?.customFields?.length) return base;
+    const baseLabels = new Set(base.map((b) => b.label.toLowerCase()));
+    const extra: TargetFieldDef[] = selectedTournament.customFields
+      .filter(
+        (cf) =>
+          cf.enabled !== false &&
+          !baseLabels.has(cf.label.toLowerCase()) &&
+          !["player_name", "nickname", "uid", "whatsapp", "role1", "role2", "team_name", "captain_name", "members", "notes"].includes(cf.id)
+      )
+      .map((cf) => ({
+        key: `custom:${cf.label}`,
+        label: cf.label,
+        required: Boolean(cf.required),
+        aliases: [cf.label.toLowerCase()],
+        example: cf.placeholder || (cf.type === "file" ? "Link screenshot" : "Isi sesuai form"),
+      }));
+    return [...base, ...extra];
+  })();
+
   return (
     <div className="space-y-6">
       {/* Header + Sub-tabs */}
@@ -822,68 +907,79 @@ export function AdminTournamentsPanel({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-zinc-700">
-                Format Excel / Template:
-              </span>
-              <div className="inline-flex rounded-md border border-zinc-300 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setSheetMode("solo")}
-                  className={`rounded px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    sheetMode === "solo"
-                      ? "bg-red-600 text-white"
-                      : "text-zinc-600 hover:text-zinc-900"
-                  }`}
-                >
-                  Solo Player
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSheetMode("team")}
-                  className={`rounded px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    sheetMode === "team"
-                      ? "bg-red-600 text-white"
-                      : "text-zinc-600 hover:text-zinc-900"
-                  }`}
-                >
-                  Tim 5v5
-                </button>
-              </div>
-              <span className="text-[11px] text-zinc-500">
-                (
-                {
-                  filteredRegs.filter((r) =>
-                    sheetMode === "solo"
-                      ? r.registrationType === "solo"
-                      : r.registrationType !== "solo"
-                  ).length
-                }{" "}
-                data {sheetMode === "solo" ? "Solo" : "Tim"})
-              </span>
+              {selectedTournament ? (
+                <span className="text-xs font-semibold text-zinc-800">
+                  Export / Template Khusus:{" "}
+                  <span className="text-red-700">{selectedTournament.title}</span>{" "}
+                  ({activeSheetMode === "solo" ? "Solo Player" : "Tim 5v5"} ·{" "}
+                  {filteredRegs.length} pendaftar)
+                </span>
+              ) : (
+                <>
+                  <span className="text-xs font-semibold text-zinc-700">
+                    Semua Tournament (1 Sheet per Tournament) · Template:
+                  </span>
+                  <div className="inline-flex rounded-md border border-zinc-300 bg-white p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setSheetMode("solo")}
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        sheetMode === "solo"
+                          ? "bg-red-600 text-white"
+                          : "text-zinc-600 hover:text-zinc-900"
+                      }`}
+                    >
+                      Solo Player
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSheetMode("team")}
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                        sheetMode === "team"
+                          ? "bg-red-600 text-white"
+                          : "text-zinc-600 hover:text-zinc-900"
+                      }`}
+                    >
+                      Tim 5v5
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             <AdminSpreadsheetToolbar
-              key={`trn-sheet-${sheetMode}`}
+              key={`trn-sheet-${selectedTournament?.id || "ALL"}-${activeSheetMode}`}
               title={
-                sheetMode === "solo"
-                  ? "Pendaftar Tournament (Solo Player)"
-                  : "Pendaftar Tournament (Tim 5v5)"
+                selectedTournament
+                  ? `${selectedTournament.title} (${
+                      activeSheetMode === "solo" ? "Solo Player" : "Tim 5v5"
+                    })`
+                  : `Pendaftar Tournament (${
+                      activeSheetMode === "solo" ? "Solo Player" : "Tim 5v5"
+                    })`
               }
-              sheetName={sheetMode === "solo" ? "Pendaftar Solo" : "Pendaftar Tim"}
+              sheetName={
+                selectedTournament
+                  ? selectedTournament.title
+                  : activeSheetMode === "solo"
+                    ? "Pendaftar Solo"
+                    : "Pendaftar Tim"
+              }
               filePrefix={
-                sheetMode === "solo"
-                  ? "godlike-tournament-solo"
-                  : "godlike-tournament-team"
+                selectedTournament
+                  ? `pendaftar-${selectedTournament.title
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, "-")
+                      .replace(/^-|-$/g, "")}`
+                  : "pendaftar-semua-tournament"
               }
-              targetFields={
-                sheetMode === "solo"
-                  ? TOURNAMENT_SOLO_FIELDS
-                  : TOURNAMENT_TEAM_FIELDS
-              }
+              targetFields={activeTargetFields}
               extraImportControls={
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="text-xs font-semibold text-zinc-700">
-                    Masukkan data import ({sheetMode === "solo" ? "Solo Player" : "Tim 5v5"}) ke Tournament:
+                    Masukkan data import (
+                    {activeSheetMode === "solo" ? "Solo Player" : "Tim 5v5"}) ke
+                    Tournament:
                   </label>
                   <select
                     value={
@@ -891,7 +987,7 @@ export function AdminTournamentsPanel({
                         ? filterTournamentId
                         : tournaments.find(
                             (t) =>
-                              (t.registrationType || "team") === sheetMode
+                              (t.registrationType || "team") === activeSheetMode
                           )?.id ||
                           tournaments[0]?.id ||
                           ""
@@ -918,70 +1014,83 @@ export function AdminTournamentsPanel({
                 </div>
               }
               getExportRows={() => {
-                const origin =
-                  typeof window !== "undefined" ? window.location.origin : "";
+                if (selectedTournament) {
+                  return filteredRegs.map((r) =>
+                    mapRegToSpreadsheetRow(r, activeSheetMode)
+                  );
+                }
                 const modeRegs = filteredRegs.filter((r) =>
-                  sheetMode === "solo"
+                  activeSheetMode === "solo"
                     ? r.registrationType === "solo"
                     : r.registrationType !== "solo"
                 );
-                return modeRegs.map((r) => {
-                  const row: Record<string, string | number> =
-                    sheetMode === "solo"
-                      ? {
-                          "Kode Reg": r.regCode,
-                          "Waktu Daftar": new Date(r.createdAt).toLocaleString(
-                            "id-ID"
-                          ),
-                          "Turnamen": r.tournamentTitle,
-                          "Game": r.game,
-                          "Nama Player": r.teamName,
-                          "Nickname Player (IGN)": r.nickname || "",
-                          "No. UID Player": r.uid || "",
-                          "Nomor WA Aktif": r.captainPhone,
-                          "Role 1": r.role1 || "",
-                          "Role 2": r.role2 || "",
-                          "Catatan": r.notes || "",
-                          "Status": r.status,
-                          "Catatan Panitia": r.adminNote || "",
+                return modeRegs.map((r) =>
+                  mapRegToSpreadsheetRow(r, activeSheetMode)
+                );
+              }}
+              getExportSheets={
+                selectedTournament
+                  ? undefined
+                  : () => {
+                      // Export 1 separate sheet tab per tournament so data never mixes
+                      const byTrn = new Map<
+                        string,
+                        {
+                          title: string;
+                          mode: "solo" | "team";
+                          regs: TournamentRegistration[];
                         }
-                      : {
-                          "Kode Reg": r.regCode,
-                          "Waktu Daftar": new Date(r.createdAt).toLocaleString(
-                            "id-ID"
-                          ),
-                          "Turnamen": r.tournamentTitle,
-                          "Game": r.game,
-                          "Nama Tim": r.teamName,
-                          "Nama Kapten / PIC": r.captainName,
-                          "Nomor WA Aktif Kapten": r.captainPhone,
-                          "Daftar Pemain & UID": r.members || "",
-                          "Catatan": r.notes || "",
-                          "Status": r.status,
-                          "Catatan Panitia": r.adminNote || "",
-                        };
-                  (r.customAnswers || []).forEach((ca) => {
-                    const val =
-                      ca.type === "file" && ca.value.startsWith("/")
-                        ? `${origin}${ca.value}`
-                        : ca.value;
-                    row[ca.label] = val;
-                  });
-                  (r.proofs || []).forEach((p) => {
-                    if (!row[p.label]) {
-                      row[p.label] = p.url.startsWith("/")
-                        ? `${origin}${p.url}`
-                        : p.url;
+                      >();
+                      tournaments.forEach((t) => {
+                        byTrn.set(t.id, {
+                          title: t.title,
+                          mode:
+                            t.registrationType === "solo" ? "solo" : "team",
+                          regs: [],
+                        });
+                      });
+                      filteredRegs.forEach((r) => {
+                        const existing = byTrn.get(r.tournamentId);
+                        if (existing) {
+                          existing.regs.push(r);
+                        } else {
+                          byTrn.set(r.tournamentId, {
+                            title: r.tournamentTitle || r.tournamentId,
+                            mode:
+                              r.registrationType === "solo" ? "solo" : "team",
+                            regs: [r],
+                          });
+                        }
+                      });
+                      return Array.from(byTrn.values()).map((grp) => ({
+                        sheetName: grp.title,
+                        rows: grp.regs.map((r) =>
+                          mapRegToSpreadsheetRow(r, grp.mode)
+                        ),
+                      }));
+                    }
+              }
+              onImportRows={async (rows) => {
+                const normalizedRows = rows.map((row) => {
+                  const cleanFields: Record<string, string> = {};
+                  const extraCustom = [...row.customAnswers];
+                  Object.entries(row.fields).forEach(([k, v]) => {
+                    if (k.startsWith("custom:")) {
+                      extraCustom.push({
+                        label: k.slice("custom:".length),
+                        value: v,
+                      });
+                    } else {
+                      cleanFields[k] = v;
                     }
                   });
-                  return row;
+                  return { fields: cleanFields, customAnswers: extraCustom };
                 });
-              }}
-              onImportRows={async (rows) => {
+
                 const targetTrn =
-                  tournaments.find((t) => t.id === filterTournamentId) ||
+                  selectedTournament ||
                   tournaments.find(
-                    (t) => (t.registrationType || "team") === sheetMode
+                    (t) => (t.registrationType || "team") === activeSheetMode
                   ) ||
                   tournaments[0];
                 const res = await fetch(`${BASE_PATH}/api/admin/import`, {
@@ -989,15 +1098,18 @@ export function AdminTournamentsPanel({
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     entity: "tournaments",
-                    rows,
+                    rows: normalizedRows,
                     meta: targetTrn
                       ? {
                           tournamentId: targetTrn.id,
                           tournamentTitle: targetTrn.title,
                           game: targetTrn.game,
-                          registrationType: sheetMode,
+                          registrationType:
+                            targetTrn.registrationType === "solo"
+                              ? "solo"
+                              : "team",
                         }
-                      : { registrationType: sheetMode },
+                      : { registrationType: activeSheetMode },
                   }),
                 });
                 const json = (await res.json()) as {

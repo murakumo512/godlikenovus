@@ -20,24 +20,53 @@ export function exportRowsToExcel(
   sheetName: string,
   fileName: string
 ): void {
-  const safeRows = rows.length > 0 ? rows : [{ Info: "Belum ada data" }];
-  const ws = XLSX.utils.json_to_sheet(safeRows);
+  exportMultiSheetsToExcel([{ sheetName, rows }], fileName);
+}
 
-  // Auto-fit column widths so Excel & Google Sheets are immediately readable
-  const headers = Object.keys(safeRows[0] || {});
-  ws["!cols"] = headers.map((h) => {
-    let maxLen = h.length;
-    for (const r of safeRows) {
-      const val = String(r[h] ?? "");
-      const firstLine = val.split("\n")[0] || "";
-      if (firstLine.length > maxLen) maxLen = firstLine.length;
+/** Export multiple sheets (e.g. 1 tab per tournament) into a single .xlsx workbook */
+export function exportMultiSheetsToExcel(
+  sheets: { sheetName: string; rows: Record<string, string | number>[] }[],
+  fileName: string
+): void {
+  const wb = XLSX.utils.book_new();
+  const usedNames = new Set<string>();
+
+  const list =
+    sheets.length > 0
+      ? sheets
+      : [{ sheetName: "Data", rows: [{ Info: "Belum ada data" }] }];
+
+  list.forEach((s, idx) => {
+    const safeRows =
+      s.rows.length > 0 ? s.rows : [{ Info: "Belum ada data pendaftar" }];
+    const ws = XLSX.utils.json_to_sheet(safeRows);
+
+    const headers = Object.keys(safeRows[0] || {});
+    ws["!cols"] = headers.map((h) => {
+      let maxLen = h.length;
+      for (const r of safeRows) {
+        const val = String(r[h] ?? "");
+        const firstLine = val.split("\n")[0] || "";
+        if (firstLine.length > maxLen) maxLen = firstLine.length;
+      }
+      return { wch: Math.min(Math.max(maxLen + 3, 12), 48) };
+    });
+
+    const base =
+      s.sheetName
+        .replace(/[\\/?*[\]:]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 27) || `Sheet ${idx + 1}`;
+    let finalName = base;
+    let counter = 2;
+    while (usedNames.has(finalName.toLowerCase())) {
+      finalName = `${base.slice(0, 25)} ${counter++}`;
     }
-    return { wch: Math.min(Math.max(maxLen + 3, 12), 48) };
+    usedNames.add(finalName.toLowerCase());
+    XLSX.utils.book_append_sheet(wb, ws, finalName);
   });
 
-  const wb = XLSX.utils.book_new();
-  const cleanSheet = sheetName.slice(0, 31).replace(/[\\/?*[\]]/g, "") || "Data";
-  XLSX.utils.book_append_sheet(wb, ws, cleanSheet);
   XLSX.writeFile(wb, fileName.endsWith(".xlsx") ? fileName : `${fileName}.xlsx`);
 }
 

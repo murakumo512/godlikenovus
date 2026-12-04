@@ -16,6 +16,7 @@ import {
 import {
   autoMapColumns,
   downloadTemplateExcel,
+  exportMultiSheetsToExcel,
   exportRowsToCsv,
   exportRowsToExcel,
   ParsedWorkbook,
@@ -34,6 +35,7 @@ export function AdminSpreadsheetToolbar({
   filePrefix,
   targetFields,
   getExportRows,
+  getExportSheets,
   onImportRows,
   allowCustomFields = true,
   readOnly = false,
@@ -44,6 +46,10 @@ export function AdminSpreadsheetToolbar({
   filePrefix: string;
   targetFields: TargetFieldDef[];
   getExportRows: () => Record<string, string | number>[];
+  getExportSheets?: () => {
+    sheetName: string;
+    rows: Record<string, string | number>[];
+  }[];
   onImportRows?: (rows: MappedImportRow[]) => Promise<{ imported: number }>;
   allowCustomFields?: boolean;
   readOnly?: boolean;
@@ -64,6 +70,11 @@ export function AdminSpreadsheetToolbar({
   const dateStamp = new Date().toISOString().slice(0, 10);
 
   const handleExportExcel = () => {
+    if (getExportSheets) {
+      const sheets = getExportSheets();
+      exportMultiSheetsToExcel(sheets, `${filePrefix}-${dateStamp}.xlsx`);
+      return;
+    }
     const rows = getExportRows();
     exportRowsToExcel(rows, sheetName, `${filePrefix}-${dateStamp}.xlsx`);
   };
