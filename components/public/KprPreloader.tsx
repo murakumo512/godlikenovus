@@ -17,11 +17,14 @@ interface KprPreloaderProps {
 type Stage = "loading" | "godlike" | "shutter" | "done";
 
 const VISITOR_SESSION_KEY = "gl_site_session_ts";
-const VISITOR_SESSION_TTL_MS = 5 * 60 * 1000; // 5 menit
+const VISITOR_SESSION_TTL_MS = 20 * 60 * 1000; // 20 menit agar form/belanja tidak terganggu
 
 function hasActiveVisitorSession(): boolean {
   if (typeof window === "undefined") return false;
   try {
+    // Also check sessionStorage so closing & reopening the browser/tab always starts fresh from top
+    const tabAlive = window.sessionStorage.getItem("gl_tab_session");
+    if (!tabAlive) return false;
     const raw = window.localStorage.getItem(VISITOR_SESSION_KEY);
     if (!raw) return false;
     const ts = Number(raw);
@@ -34,6 +37,7 @@ function hasActiveVisitorSession(): boolean {
 function touchVisitorSession() {
   if (typeof window === "undefined") return;
   try {
+    window.sessionStorage.setItem("gl_tab_session", "1");
     window.localStorage.setItem(VISITOR_SESSION_KEY, String(Date.now()));
   } catch {
     // ignore storage errors
@@ -68,6 +72,11 @@ export function KprPreloader({
     }
 
     touchVisitorSession();
+
+    // Always start fresh at top of page when preloader plays
+    if (!window.location.hash) {
+      window.scrollTo(0, 0);
+    }
 
     document.body.style.overflow = "hidden";
 

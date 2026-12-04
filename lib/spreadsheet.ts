@@ -60,17 +60,63 @@ export function exportRowsToCsv(
   URL.revokeObjectURL(url);
 }
 
-/** Download a clean blank .xlsx template with example row */
+/** Download a clean 2-sheet .xlsx template with (*) required markers + Google Form cell guide */
 export function downloadTemplateExcel(
   fields: TargetFieldDef[],
   sheetName: string,
   fileName: string
 ): void {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Data Import (Row 1 = Headers with (*) markers, Row 2 = Example)
   const exampleRow: Record<string, string> = {};
   for (const f of fields) {
-    exampleRow[f.label] = f.example || "";
+    const header = f.required ? `${f.label} (*)` : f.label;
+    exampleRow[header] = f.example || "";
   }
-  exportRowsToExcel([exampleRow], sheetName, fileName);
+  const wsData = XLSX.utils.json_to_sheet([exampleRow]);
+  const dataHeaders = Object.keys(exampleRow);
+  wsData["!cols"] = dataHeaders.map((h) => ({
+    wch: Math.min(Math.max(h.length + 4, (exampleRow[h] || "").length + 4, 16), 44),
+  }));
+  const cleanSheet =
+    sheetName.slice(0, 31).replace(/[\\/?*[\]]/g, "") || "Data Import";
+  XLSX.utils.book_append_sheet(wb, wsData, cleanSheet);
+
+  // Sheet 2: Panduan Cell & Google Form
+  const guideRows: Record<string, string>[] = fields.map((f, idx) => ({
+    "No": String(idx + 1),
+    "Judul Kolom / Cell": f.required ? `${f.label} (*)` : f.label,
+    "Status": f.required ? "WAJIB (*)" : "Opsional",
+    "Judul Alternatif (Auto-Detect Google Form)": f.aliases.join(", "),
+    "Contoh Isi Cell": f.example || "-",
+    "Keterangan": f.required
+      ? "Wajib diisi agar data terbaca rapi di web"
+      : "Boleh dikosongkan jika tidak diperlukan",
+  }));
+  guideRows.push({
+    "No": "+",
+    "Judul Kolom / Cell": "[Kolom Bebas / Tambahan dari Google Form]",
+    "Status": "DINAMIS (Otomatis)",
+    "Judul Alternatif (Auto-Detect Google Form)":
+      "Mis. SS Follow TikTok, Asal Kota, Komitmen, dll.",
+    "Contoh Isi Cell": "Isi bebas / link screenshot",
+    "Keterangan":
+      "Kolom di luar daftar di atas otomatis ditawarkan sebagai Field Dinamis saat Import di Admin!",
+  });
+
+  const wsGuide = XLSX.utils.json_to_sheet(guideRows);
+  wsGuide["!cols"] = [
+    { wch: 6 },
+    { wch: 30 },
+    { wch: 18 },
+    { wch: 38 },
+    { wch: 28 },
+    { wch: 46 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsGuide, "Panduan Cell GoogleForm");
+
+  XLSX.writeFile(wb, fileName.endsWith(".xlsx") ? fileName : `${fileName}.xlsx`);
 }
 
 /** Parse any uploaded .xlsx, .xls, or .csv file into 2D string grids per sheet */

@@ -35,6 +35,11 @@ export function SmoothScrollProvider({
   const touchBlockerRef = useRef<((e: TouchEvent) => void) | null>(null);
 
   useEffect(() => {
+    // Prevent browser from restoring old scroll position when reopening/refreshing the site
+    if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+
     const lenis = new Lenis({
       lerp: 0.068,
       smoothWheel: true,
@@ -44,6 +49,23 @@ export function SmoothScrollProvider({
         Boolean(node?.closest?.("[data-lenis-prevent], [role='dialog']")),
     });
     lenisRef.current = lenis;
+
+    // Reset scroll cleanly to top (0, 0) on page open/reload unless targeting an explicit #hash anchor
+    const hasHash =
+      typeof window !== "undefined" &&
+      window.location.hash &&
+      window.location.hash.length > 1;
+    let resetTimer: ReturnType<typeof setTimeout> | null = null;
+    if (!hasHash && typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+      lenis.scrollTo(0, { immediate: true, force: true });
+      resetTimer = setTimeout(() => {
+        if (!window.location.hash) {
+          window.scrollTo(0, 0);
+          lenis.scrollTo(0, { immediate: true, force: true });
+        }
+      }, 60);
+    }
 
     if (lockCountRef.current > 0) {
       lenis.stop();
@@ -75,6 +97,7 @@ export function SmoothScrollProvider({
     document.addEventListener("click", handleAnchorClick);
 
     return () => {
+      if (resetTimer) clearTimeout(resetTimer);
       cancelAnimationFrame(rafId);
       document.removeEventListener("click", handleAnchorClick);
       lenis.destroy();
